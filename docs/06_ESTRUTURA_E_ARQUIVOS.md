@@ -17,6 +17,7 @@ A raiz contém a solução `.NET`, a documentação principal de entrada e as co
 | `Simnac.sln` | Definição da solução Visual Studio / .NET unificando `Simnac.Core`, `Simnac.App` e `Simnac.Tests` com mapeamentos `Debug`/`Release` (`x86`, `x64`, `ARM64`). | Ponto central para restaurar, compilar e abrir o projeto completo no Visual Studio, Rider ou `dotnet` CLI. |
 | `README.md` | Visão geral do projeto, arquitetura em 3 camadas, árvore resumida e comandos de build/teste/publicação. | Porta de entrada técnica para quem clona ou baixa o repositório no macOS, Windows Pessoal ou Windows Corporativo. |
 | `.gitignore` | Regras de exclusão (`bin/`, `obj/`, `*.db`, `*.sqlite`, `Temp/`, `Simples.zip`, `.DS_Store`, etc.). | Impede que binários compilados, bancos locais e bases pesadas da Receita Federal sejam enviados ao Git. |
+| `nuget.config` | Declaração explícita da fonte pública `nuget.org` (`v3/index.json`) para a solução. | Garante `dotnet restore` automático em máquinas com `.NET SDK` instalado no perfil do usuário (sem Visual Studio). |
 
 ---
 

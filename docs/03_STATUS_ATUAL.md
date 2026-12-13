@@ -19,6 +19,7 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-13) — `nuget.config` na raiz do repositório:** adicionada fonte explícita `nuget.org` (`v3`) para garantir `dotnet restore` automático em máquinas com `.NET 8 SDK` no perfil do usuário (Windows Corporativo sem Visual Studio).
 - [x] **[Felipe S] (2026-12-13) — Fase 6.1 (Barra de Título Dedicada, Notificações Nativas, ETA/Rolagem da Fila e Total da Base Mensal):**
   - **Barra de título dedicada (`MainWindow.xaml` / `.cs`):** reservada faixa superior de `32px` (`AppTitleBar` + `SetTitleBar`) impedindo qualquer scrollbar de encostar no botão `X`, com cores dos botões `– □ X` sincronizadas nos temas Claro e Escuro.
   - **Notificações nativas (`WindowsNotificationService.cs`):** Toast do Windows App SDK + destaque na barra de tarefas (`FlashWindowEx`) ao finalizar a fila de consultas e ao detectar solicitação de captcha.
