@@ -45,7 +45,8 @@ Concentra toda a governança, arquitetura, planejamento ativo, decisões técnic
 | `docs/04_DECISOES_TECNICAS.md` | ADRs (`ADR-001` a `ADR-005`) justificando arquitetura em 3 camadas, Unpackaged, desacoplamento macOS/Windows, CNPJ como texto e scripts externos. | Preserva o histórico do *porquê* das principais escolhas de engenharia. |
 | `docs/05_STACK_TECNOLOGICA.md` | Inventário completo de SDKs, pacotes NuGet, scripts, testes e CI/CD com versões, funcionamento e uso no app. | Referência viva de dependências; atualizado sempre que uma nova ferramenta ou pacote for adicionado. |
 | `docs/06_ESTRUTURA_E_ARQUIVOS.md` | Catálogo detalhado de todas as pastas e arquivos do projeto (este documento). | Mapa de navegação rápida para manutenção e onboarding nos 3 ambientes. |
-| `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` | Roteiro passo a passo de retomada, build, validação visual, calibração do WebView2 e publicação no Windows. | Guia inicial para continuidade imediata ao abrir o projeto no Windows Pessoal. |
+| `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` | Roteiro passo a passo de retomada, build, validação visual, calibração do WebView2, instalador Velopack e recomendações para TI Corporativo. | Guia inicial para continuidade e implantação no Windows Pessoal e Corporativo. |
+| `docs/08_SINCRONIZACAO_SHAREPOINT.md` | Arquitetura da Pasta Compartilhada da Equipe (`BaseSimnac`), lógica *Append-Only* + consolidação frequente sem conflitos no OneDrive e passo a passo no Windows Corporativo. | Referência técnica e operacional para implantar o compartilhamento de base no SharePoint. |
 
 ### `docs/historico/`
 Arquivo morto para rotação de histórico, mantendo os arquivos principais em `docs/` leves e abaixo de 200 linhas.
@@ -67,6 +68,7 @@ Armazena scripts externos do motor WebView2 (desacoplados do binário C#) e util
 | `scripts/receita_simples.js` | Módulo `window.SimnacReceita` com `detectCaptcha`, `fillCnpj` (como string), `submitConsulta`, `hasResultLoaded` e `extractResult`. | Injetado em runtime na página da Receita pelo `ReceitaWebViewService.cs` para automatizar preenchimento e extração DOM. |
 | `scripts/publish-windows-x64.ps1` | Script PowerShell que executa `dotnet restore`, `dotnet test` e `dotnet publish` (`win-x64`, Unpackaged, Self-Contained). | Gera a pasta portátil com `Simnac.App.exe` pronta para rodar no Windows Corporativo sem MSIX. |
 | `scripts/build-installer-velopack.ps1` | Script PowerShell que publica `Simnac.App` (`win-x64`) e executa `vpk pack` (com suporte opcional a `-SignParams`). | Gera `publish\releases\Simnac-win-Setup.exe` e os arquivos de feed para atualização automática via Velopack. |
+| `scripts/criar-estrutura-sharepoint.ps1` | Script PowerShell que cria `BaseSimnac\` com todas as subpastas (`base_mensal`, `consultas`, `consolidado`, `atualizacoes`) e `LEIA-ME.txt`. | Gera no Windows Corporativo a estrutura pronta para arrastar diretamente para o SharePoint. |
 
 ---
 
@@ -91,6 +93,7 @@ Contém entidades de domínio, enums e regras de normalização de CNPJ.
 | `BaseReceitaModels.cs` | Enum `FonteBaseReceita` e records `BaseReceitaDisponivel`, `RegistroBaseReceitaLocal`, `BaseDownloadProgress`, `ResultadoVerificacaoBase` e `ResultadoAtualizacaoBase`. | Modela a descoberta, progresso de streaming e controle de versão da base `Simples.zip`. |
 | `DetalhesConsultaPortal.cs` | Record `DetalhesConsultaPortal` com serialização JSON compacta para `detalhes_json`. | Armazena textos completos de Simples, SIMEI, IBS, CBS, Períodos Anteriores, Eventos Futuros e MEI TAC (`+ Mais informações`). |
 | `ExportacaoColunasConfig.cs` | Classe `ExportacaoColunasConfig` com presets `CriarPadraoEssencial` e `CriarCompleto`. | Controla quais colunas o usuário deseja incluir nas planilhas Excel e CSV exportadas. |
+| `TeamSyncModels.cs` | Records `ResultadoSincronizacaoEquipe` e `ResultadoPublicacaoEquipe`. | Modela os resultados de importação, publicação e consolidação na pasta compartilhada da equipe. |
 
 ### `src/Simnac.Core/Interfaces/`
 Contém os contratos que desacoplam o núcleo da camada de interface WinUI 3.
@@ -102,6 +105,7 @@ Contém os contratos que desacoplam o núcleo da camada de interface WinUI 3.
 | `ICacheRepository.cs` | Interface `ICacheRepository` (operações de schema, cache, lotes e fila). | Contrato da Camada 2 (persistência em SQLite). |
 | `IOrquestradorTriagemService.cs` | Interfaces `IOrquestradorTriagemService`, `IResultadoReceitaParser` e `IExportadorResultadosService`. | Contratos do pipeline de triagem, interpretação de texto do portal e exportação CSV/Excel. |
 | `IBaseReceitaUpdaterService.cs` | Interface `IBaseReceitaUpdaterService` (`ObterBaseLocalAsync`, `DescobrirUltimaVersaoDisponivelAsync`, `VerificarStatusAsync`, `VerificarEBaixarAsync`). | Contrato do serviço de atualização automática e controle de versão da base `Simples.zip`. |
+| `ITeamSyncService.cs` | Interface `ITeamSyncService` (`InicializarEstruturaCompartilhada`, `PublicarConsultasAsync`, `SincronizarEConsolidarAsync`). | Contrato da sincronização compartilhada via SharePoint / OneDrive. |
 
 ### `src/Simnac.Core/Data/`
 Contém as implementações concretas de acesso a dados locais (DuckDB e SQLite).
@@ -124,6 +128,7 @@ Contém os serviços de negócio, importação, parsing, exportação e logging.
 | `ExportadorResultadosService.cs` | Implementação de `IExportadorResultadosService`. | Exporta os resultados do lote para CSV (UTF-8 com BOM, `;`) e Excel `.xlsx` (CNPJ em formato texto `@`). |
 | `FileLoggerService.cs` | Gravador thread-safe de logs diários (`simnac-AAAA-MM-DD.log`). | Registra eventos operacionais e exceções em `%LOCALAPPDATA%\Simnac\logs\` para diagnóstico. |
 | `BaseReceitaUpdaterService.cs` | Implementação de `IBaseReceitaUpdaterService` com parsers HTML (RFB `AAAA-MM/` e Mirror Casa dos Dados `AAAA-MM-DD/`), streaming 80 KB para `.part`, validação ZIP e controle SQLite. | Automatiza a atualização mensal resiliente da base pública `Simples.zip` sem carregar o arquivo em RAM. |
+| `TeamSyncService.cs` | Implementação de `ITeamSyncService` com arquivos JSONL imutáveis em `consultas\`, consolidação frequente em `consolidado\` e detecção de `base_mensal\` / `atualizacoes\`. | Permite que toda a equipe compartilhe CNPJs consultados via SharePoint/OneDrive sem conflitos. |
 
 ---
 
@@ -194,6 +199,7 @@ Projeto multiplataforma que valida o `Simnac.Core` no macOS, Windows e GitHub Ac
 | `ResultadoReceitaParserTests.cs` | Testes de interpretação de textos de Optante com Regime Regular IBS/CBS, Não Optante e SIMEI. | Valida a classificação tributária extraída do portal. |
 | `ExportadorResultadosServiceTests.cs` | Testes de geração de CSV e `.xlsx` verificando preservação de zeros à esquerda. | Garante saída confiável para abertura no Excel corporativo. |
 | `BaseReceitaUpdaterServiceTests.cs` | Testes com `HttpMessageHandler` mockado para parser HTML RFB/Mirror, fallback automático, bloqueio de download redundante, atualização forçada e cancelamento seguro do `.part`. | Valida toda a resiliência do atualizador automático do `Simples.zip` no macOS e no Windows. |
+| `TeamSyncServiceTests.cs` | Testes da estrutura `BaseSimnac`, publicação imutável, regra *Last-Write-Wins* (preservando `+ Mais informações`) e consolidação automática de deltas. | Garante sincronização livre de conflitos no SharePoint/OneDrive. |
 
 ---
 

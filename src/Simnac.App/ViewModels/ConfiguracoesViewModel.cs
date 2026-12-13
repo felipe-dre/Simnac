@@ -68,6 +68,19 @@ public partial class ConfiguracoesViewModel : ObservableObject
     [ObservableProperty]
     private double _progressoAtualizacaoApp;
 
+    // --- Pasta Compartilhada da Equipe (SharePoint / OneDrive) ---
+
+    [ObservableProperty]
+    private string _pastaCompartilhadaEquipe = AppServices.Settings.Atual.PastaCompartilhadaEquipe;
+
+    [ObservableProperty]
+    private string _statusSincronizacaoEquipe = string.IsNullOrWhiteSpace(AppServices.Settings.Atual.PastaCompartilhadaEquipe)
+        ? "Modo individual (nenhuma pasta do SharePoint/OneDrive conectada)."
+        : "Conectado à pasta compartilhada da equipe.";
+
+    [ObservableProperty]
+    private bool _emSincronizacaoEquipe;
+
     // --- Gerenciamento da Base Mensal da Receita (Simples.zip) ---
 
     [ObservableProperty]
@@ -417,6 +430,87 @@ public partial class ConfiguracoesViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task SelecionarPastaEquipeAsync()
+    {
+        string? pasta = await AppServices.FilePicker.SelecionarPastaAsync();
+        if (string.IsNullOrWhiteSpace(pasta))
+        {
+            return;
+        }
+
+        PastaCompartilhadaEquipe = pasta;
+        AppUserSettings atual = AppServices.Settings.Atual;
+        atual.PastaCompartilhadaEquipe = pasta;
+        atual.ConfiguracaoInicialConcluida = true;
+        AppServices.Settings.Salvar(atual);
+
+        await SincronizarEquipeAgoraAsync();
+    }
+
+    [RelayCommand]
+    private async Task SincronizarEquipeAgoraAsync()
+    {
+        if (EmSincronizacaoEquipe)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PastaCompartilhadaEquipe))
+        {
+            StatusSincronizacaoEquipe = "Selecione primeiro a pasta do SharePoint sincronizada pelo OneDrive.";
+            return;
+        }
+
+        EmSincronizacaoEquipe = true;
+        StatusSincronizacaoEquipe = "Sincronizando e consolidando consultas da equipe...";
+        try
+        {
+            AppUserSettings atual = AppServices.Settings.Atual;
+            atual.PastaCompartilhadaEquipe = PastaCompartilhadaEquipe.Trim();
+            AppServices.Settings.Salvar(atual);
+
+            var res = await AppServices.SincronizarEquipeSeConfiguradoAsync(forcarConsolidacao: true);
+            StatusSincronizacaoEquipe = res is not null
+                ? $"{res.Mensagem} ({DateTime.Now:HH:mm:ss})"
+                : "Pasta compartilhada não encontrada neste computador.";
+
+            if (!string.IsNullOrWhiteSpace(res?.CaminhoBaseMensalCompartilhada))
+            {
+                CaminhoBaseSimples = AppServices.Settings.Atual.CaminhoBaseSimples;
+            }
+
+            if (!string.IsNullOrWhiteSpace(res?.CaminhoAtualizacoesCompartilhado))
+            {
+                OrigemAtualizacaoApp = AppServices.Settings.Atual.OrigemAtualizacaoApp;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao sincronizar pasta compartilhada manualmente.", ex);
+            StatusSincronizacaoEquipe = $"Erro na sincronização: {ex.Message}";
+        }
+        finally
+        {
+            EmSincronizacaoEquipe = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CriarEstruturaSharePointAsync()
+    {
+        string? pastaDestino = await AppServices.FilePicker.SelecionarPastaAsync();
+        if (string.IsNullOrWhiteSpace(pastaDestino))
+        {
+            return;
+        }
+
+        string pastaPronta = Path.Combine(pastaDestino, "BaseSimnac");
+        AppServices.TeamSync.InicializarEstruturaCompartilhada(pastaPronta);
+        StatusSincronizacaoEquipe = $"Estrutura pronta criada em '{pastaPronta}'. Basta arrastar a pasta 'BaseSimnac' para o SharePoint!";
+        AppServices.Logger.Info(StatusSincronizacaoEquipe);
+    }
+
+    [RelayCommand]
     private void Salvar()
     {
         int min = Math.Max(1, (int)Math.Round(PausaMinimaSegundos));
@@ -443,6 +537,8 @@ public partial class ConfiguracoesViewModel : ObservableObject
             OrigemAtualizacaoApp = string.IsNullOrWhiteSpace(OrigemAtualizacaoApp)
                 ? AppUpdateService.UrlPadraoGitHub
                 : OrigemAtualizacaoApp.Trim(),
+            PastaCompartilhadaEquipe = PastaCompartilhadaEquipe.Trim(),
+            ConfiguracaoInicialConcluida = true,
             ColunasExportacao = MontarColunasConfig()
         };
 

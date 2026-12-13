@@ -19,6 +19,8 @@ public sealed class AppUserSettings
     public bool AlertaSonoroCaptcha { get; set; } = true;
     public string TemaAplicacao { get; set; } = "Default";
     public string OrigemAtualizacaoApp { get; set; } = "https://github.com/felipe-dre/Simnac";
+    public string PastaCompartilhadaEquipe { get; set; } = string.Empty;
+    public bool ConfiguracaoInicialConcluida { get; set; }
     public ExportacaoColunasConfig ColunasExportacao { get; set; } = new();
 
     public ConsultaQueueSettings ParaQueueSettings() => new()

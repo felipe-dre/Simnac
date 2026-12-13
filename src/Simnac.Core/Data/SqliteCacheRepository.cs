@@ -98,7 +98,13 @@ CREATE TABLE IF NOT EXISTS base_rfb_versoes (
     total_registros INTEGER NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (baixado_em_utc DESC);";
+CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (baixado_em_utc DESC);
+
+CREATE TABLE IF NOT EXISTS sync_arquivos_importados (
+    nome_arquivo TEXT PRIMARY KEY,
+    tamanho_bytes INTEGER NOT NULL,
+    importado_em_utc TEXT NOT NULL
+);";
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
 
@@ -244,6 +250,98 @@ ON CONFLICT(cnpj_completo) DO UPDATE SET
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<int> MesclarCacheMaisRecenteAsync(
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+
+        await using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        // Last-Write-Wins: só sobrescreve o CNPJ local se o registro recebido tiver data de verificação igual ou mais recente.
+        cmd.CommandText = @"
+INSERT INTO empresas_cache (
+    cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao, detalhes_json
+) VALUES (
+    $cnpj_completo, $cnpj_basico, $razao_social, $status_simples, $status_ibs_cbs, $origem, $ultima_verificacao_utc, $observacao, $detalhes_json
+)
+ON CONFLICT(cnpj_completo) DO UPDATE SET
+    cnpj_basico = excluded.cnpj_basico,
+    razao_social = COALESCE(excluded.razao_social, empresas_cache.razao_social),
+    status_simples = excluded.status_simples,
+    status_ibs_cbs = excluded.status_ibs_cbs,
+    origem = excluded.origem,
+    ultima_verificacao_utc = excluded.ultima_verificacao_utc,
+    observacao = excluded.observacao,
+    detalhes_json = COALESCE(excluded.detalhes_json, empresas_cache.detalhes_json)
+WHERE excluded.ultima_verificacao_utc >= empresas_cache.ultima_verificacao_utc;";
+
+        SqliteParameter pCnpj = cmd.Parameters.Add("$cnpj_completo", SqliteType.Text);
+        SqliteParameter pBasico = cmd.Parameters.Add("$cnpj_basico", SqliteType.Text);
+        SqliteParameter pRazao = cmd.Parameters.Add("$razao_social", SqliteType.Text);
+        SqliteParameter pSimples = cmd.Parameters.Add("$status_simples", SqliteType.Integer);
+        SqliteParameter pIbs = cmd.Parameters.Add("$status_ibs_cbs", SqliteType.Integer);
+        SqliteParameter pOrigem = cmd.Parameters.Add("$origem", SqliteType.Integer);
+        SqliteParameter pData = cmd.Parameters.Add("$ultima_verificacao_utc", SqliteType.Text);
+        SqliteParameter pObs = cmd.Parameters.Add("$observacao", SqliteType.Text);
+        SqliteParameter pDetalhes = cmd.Parameters.Add("$detalhes_json", SqliteType.Text);
+
+        int afetados = 0;
+        foreach (RegistroCacheEmpresa registro in registros)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            pCnpj.Value = registro.CnpjCompleto;
+            pBasico.Value = registro.CnpjBasico;
+            pRazao.Value = (object?)registro.RazaoSocial ?? DBNull.Value;
+            pSimples.Value = (int)registro.StatusSimples;
+            pIbs.Value = (int)registro.StatusIbsCbs;
+            pOrigem.Value = (int)registro.Origem;
+            pData.Value = registro.UltimaVerificacaoUtc.ToString("O", CultureInfo.InvariantCulture);
+            pObs.Value = (object?)registro.Observacao ?? DBNull.Value;
+            pDetalhes.Value = (object?)DetalhesConsultaPortal.SerializarJson(registro.Detalhes) ?? DBNull.Value;
+
+            afetados += await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return afetados;
+    }
+
+    public async Task<bool> ArquivoSyncJaImportadoAsync(
+        string nomeArquivo,
+        long tamanhoBytes,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT tamanho_bytes FROM sync_arquivos_importados WHERE nome_arquivo = $nome;";
+        cmd.Parameters.AddWithValue("$nome", nomeArquivo);
+
+        object? scalar = await cmd.ExecuteScalarAsync(cancellationToken);
+        return scalar is not null && Convert.ToInt64(scalar, CultureInfo.InvariantCulture) == tamanhoBytes;
+    }
+
+    public async Task RegistrarArquivoSyncImportadoAsync(
+        string nomeArquivo,
+        long tamanhoBytes,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+INSERT INTO sync_arquivos_importados (nome_arquivo, tamanho_bytes, importado_em_utc)
+VALUES ($nome, $tamanho, $data)
+ON CONFLICT(nome_arquivo) DO UPDATE SET
+    tamanho_bytes = excluded.tamanho_bytes,
+    importado_em_utc = excluded.importado_em_utc;";
+
+        cmd.Parameters.AddWithValue("$nome", nomeArquivo);
+        cmd.Parameters.AddWithValue("$tamanho", tamanhoBytes);
+        cmd.Parameters.AddWithValue("$data", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<long> CriarLoteComItensAsync(

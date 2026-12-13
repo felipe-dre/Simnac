@@ -28,8 +28,69 @@ public sealed partial class MainWindow : Window
         AppServices.AplicarTemaCallback = AplicarTema;
         AppServices.NavegarParaCallback = NavegarPara;
         AplicarTema(AppServices.ConverterTema(AppServices.Settings.Atual.TemaAplicacao));
+        RootContainer.Loaded += RootContainer_Loaded;
 
         NavegarPara("dashboard");
+    }
+
+    private bool _inicializacaoExecutada;
+
+    private async void RootContainer_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_inicializacaoExecutada)
+        {
+            return;
+        }
+
+        _inicializacaoExecutada = true;
+
+        if (!AppServices.Settings.Atual.ConfiguracaoInicialConcluida)
+        {
+            await ExibirAssistentePrimeiraAberturaAsync();
+        }
+        else if (!string.IsNullOrWhiteSpace(AppServices.Settings.Atual.PastaCompartilhadaEquipe))
+        {
+            // Sincroniza e consolida automaticamente sempre que o usuário abre o Simnac.
+            _ = AppServices.SincronizarEquipeSeConfiguradoAsync();
+        }
+    }
+
+    private async Task ExibirAssistentePrimeiraAberturaAsync()
+    {
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "Bem-vindo ao Simnac!",
+                Content = "Se a sua equipe usa uma pasta compartilhada no SharePoint/OneDrive para dividir os CNPJs já consultados e o arquivo mensal da Receita (Simples.zip), selecione essa pasta sincronizada agora.\n\nVocê também pode usar apenas neste computador e conectar a pasta da equipe depois em Configurações.",
+                PrimaryButtonText = "Selecionar Pasta do SharePoint",
+                CloseButtonText = "Usar Apenas Neste PC",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = RootContainer.XamlRoot
+            };
+
+            ContentDialogResult resultado = await dialog.ShowAsync();
+            AppUserSettings atual = AppServices.Settings.Atual;
+            atual.ConfiguracaoInicialConcluida = true;
+
+            if (resultado == ContentDialogResult.Primary)
+            {
+                string? pasta = await AppServices.FilePicker.SelecionarPastaAsync();
+                if (!string.IsNullOrWhiteSpace(pasta))
+                {
+                    atual.PastaCompartilhadaEquipe = pasta;
+                    AppServices.Settings.Salvar(atual);
+                    await AppServices.SincronizarEquipeSeConfiguradoAsync();
+                    return;
+                }
+            }
+
+            AppServices.Settings.Salvar(atual);
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro no assistente de primeira abertura.", ex);
+        }
     }
 
     private void AplicarIconeJanela()

@@ -154,3 +154,13 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 - Barra de título dedicada de `32px` em `MainWindow.xaml` com cores de botões sincronizadas Claro/Escuro.
 - `WindowsNotificationService.cs` (Toast nativo + `FlashWindowEx`) para conclusão de lote e solicitação de captcha.
 - Estimativa de tempo (ETA) e atualização *in-place* da fila (`FilaLiveItem`) sem resetar a rolagem, além da contagem rápida em streaming da Base Mensal da Receita (`base_rfb_versoes.total_registros`) exibida na Visão Geral.
+
+---
+
+## Fase 7 — Instalador Profissional com Auto-Update (Velopack) e Guia Corporativo (Concluída em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Integrado `Velopack` (`1.2.161`) em `Simnac.App` (`Program.cs`, `AppUpdateService.cs`, card em Configurações) com suporte a GitHub Releases e pasta compartilhada de rede.
+- Criado `scripts/build-installer-velopack.ps1` (gerando `Simnac-win-Setup.exe` com atalhos e suporte opcional a `-SignParams`), integrado ao CI `.github/workflows/build-windows.yml` e documentado o guia do Windows Corporativo/TI em `docs/07_GUIA_CONTINUIDADE_WINDOWS.md`.

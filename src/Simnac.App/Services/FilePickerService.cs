@@ -56,4 +56,23 @@ public sealed class FilePickerService
         StorageFile? arquivo = await picker.PickSaveFileAsync();
         return arquivo?.Path;
     }
+
+    public async Task<string?> SelecionarPastaAsync()
+    {
+        nint hwnd = AppServices.MainWindowHandle;
+        if (hwnd == nint.Zero)
+        {
+            return null;
+        }
+
+        var picker = new FolderPicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+        };
+        picker.FileTypeFilter.Add("*");
+
+        InitializeWithWindow.Initialize(picker, hwnd);
+        StorageFolder? pasta = await picker.PickSingleFolderAsync();
+        return pasta?.Path;
+    }
 }

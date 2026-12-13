@@ -26,6 +26,41 @@
                         VerticalScrollBarVisibility="Auto"
                         Margin="0,12,0,0">
                         <StackPanel Spacing="12" Padding="0,0,12,12">
+                            <!-- Card Pasta Compartilhada da Equipe (SharePoint / OneDrive) -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Pasta Compartilhada da Equipe (SharePoint / OneDrive)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Conecte à pasta sincronizada do SharePoint para compartilhar CNPJs já consultados e o Simples.zip com todo o time sem conflitos." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <TextBox
+                                            PlaceholderText="Nenhuma pasta conectada (modo individual)..."
+                                            FontFamily="Consolas"
+                                            Text="{x:Bind ViewModel.PastaCompartilhadaEquipe, Mode=TwoWay}" />
+                                        <Button Grid.Column="1" Content="Selecionar Pasta" Command="{x:Bind ViewModel.SelecionarPastaEquipeCommand}" />
+                                    </Grid>
+
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.StatusSincronizacaoEquipe, Mode=OneWay}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        TextWrapping="Wrap" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button
+                                            Content="Sincronizar e Consolidar Agora"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            Command="{x:Bind ViewModel.SincronizarEquipeAgoraCommand}" />
+                                        <Button
+                                            Content="Criar Estrutura Pronta para SharePoint"
+                                            Command="{x:Bind ViewModel.CriarEstruturaSharePointCommand}" />
+                                        <ProgressRing IsActive="{x:Bind ViewModel.EmSincronizacaoEquipe, Mode=OneWay}" Width="20" Height="20" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Card de Atualização Automática da Base Mensal -->
                             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
                                 <StackPanel Spacing="12">

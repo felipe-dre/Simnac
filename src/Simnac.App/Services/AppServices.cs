@@ -25,6 +25,7 @@ public static class AppServices
     public static ITriagemOfflineService TriagemOffline { get; } = new DuckDbTriagemOfflineService();
     public static ICacheRepository CacheRepository { get; } = new SqliteCacheRepository();
     public static IBaseReceitaUpdaterService BaseReceitaUpdater { get; } = new BaseReceitaUpdaterService(CacheRepository);
+    public static ITeamSyncService TeamSync { get; } = new TeamSyncService(CacheRepository);
     public static IResultadoReceitaParser ResultadoParser { get; } = new ResultadoReceitaParser();
     public static IExportadorResultadosService Exportador { get; } = new ExportadorResultadosService();
 
@@ -32,6 +33,59 @@ public static class AppServices
         LoteImporter,
         TriagemOffline,
         CacheRepository);
+
+    /// <summary>
+    /// Executa sincronização e consolidação automática se o usuário tiver uma pasta SharePoint/OneDrive configurada.
+    /// Também vincula automaticamente base_mensal\Simples.zip e atualizacoes\ quando presentes na pasta da equipe.
+    /// </summary>
+    public static async Task<Simnac.Core.Models.ResultadoSincronizacaoEquipe?> SincronizarEquipeSeConfiguradoAsync(
+        bool forcarConsolidacao = false,
+        CancellationToken cancellationToken = default)
+    {
+        string pasta = Settings.Atual.PastaCompartilhadaEquipe;
+        if (string.IsNullOrWhiteSpace(pasta) || !Directory.Exists(pasta))
+        {
+            return null;
+        }
+
+        try
+        {
+            var res = await TeamSync.SincronizarEConsolidarAsync(
+                pasta,
+                forcarConsolidacao: forcarConsolidacao,
+                cancellationToken: cancellationToken);
+
+            bool alterouConfig = false;
+            AppUserSettings atual = Settings.Atual;
+
+            if (!string.IsNullOrWhiteSpace(res.CaminhoBaseMensalCompartilhada)
+                && string.IsNullOrWhiteSpace(atual.CaminhoBaseSimples))
+            {
+                atual.CaminhoBaseSimples = res.CaminhoBaseMensalCompartilhada;
+                alterouConfig = true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(res.CaminhoAtualizacoesCompartilhado)
+                && string.Equals(atual.OrigemAtualizacaoApp, AppUpdateService.UrlPadraoGitHub, StringComparison.OrdinalIgnoreCase))
+            {
+                atual.OrigemAtualizacaoApp = res.CaminhoAtualizacoesCompartilhado;
+                alterouConfig = true;
+            }
+
+            if (alterouConfig)
+            {
+                Settings.Salvar(atual);
+            }
+
+            Logger.Info($"Sincronização de equipe: {res.Mensagem}");
+            return res;
+        }
+        catch (Exception ex)
+        {
+            Logger.Erro("Erro na sincronização automática com a pasta compartilhada da equipe.", ex);
+            return null;
+        }
+    }
 
     public static ElementTheme ConverterTema(string? nomeTema) => nomeTema switch
     {

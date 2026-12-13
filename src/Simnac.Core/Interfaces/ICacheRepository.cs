@@ -22,6 +22,17 @@ public interface ICacheRepository
         IEnumerable<RegistroCacheEmpresa> registros,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Mescla registros vindos da pasta compartilhada preservando sempre a consulta mais recente (Last-Write-Wins).
+    /// </summary>
+    Task<int> MesclarCacheMaisRecenteAsync(
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> ArquivoSyncJaImportadoAsync(string nomeArquivo, long tamanhoBytes, CancellationToken cancellationToken = default);
+
+    Task RegistrarArquivoSyncImportadoAsync(string nomeArquivo, long tamanhoBytes, CancellationToken cancellationToken = default);
+
     Task<long> CriarLoteComItensAsync(
         LoteProcessamento lote,
         IEnumerable<ItemFilaConsulta> itens,

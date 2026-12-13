@@ -65,3 +65,12 @@
 - **Contexto:** Distribuir uma pasta `.zip` com dezenas de DLLs exige passos manuais difíceis para usuários de contabilidade, além de dificultar a entrega de correções de seletores ou novas funcionalidades. Por outro lado, máquinas corporativas bloqueiam instaladores que exigem privilégios de administrador ou certificados MSIX.
 - **Decisão:** Adotar **Velopack** (`1.2.161`) sobre o build WinUI 3 Unpackaged Self-Contained (`win-x64`), gerando `Simnac-win-Setup.exe` com instalação por usuário (`%LOCALAPPDATA%`), criação automática de atalhos (`Desktop` e `StartMenuRoot`) e `AppUpdateService` compatível tanto com GitHub Releases quanto com pasta compartilhada na rede interna (`SimpleFileSource`).
 - **Consequências:** Instalação em um clique sem senha de TI e atualizações transparentes preservando os dados do usuário em `%LOCALAPPDATA%\Simnac\`. Mantém gancho `-SignParams` pronto para futura assinatura com certificado interno da empresa ou Trusted Signing.
+
+---
+
+## ADR-008: Sincronização Compartilhada via SharePoint/OneDrive com Arquivos JSONL Imutáveis
+- **Data:** 2026-12-13 — [Felipe S]
+- **Status:** Aceita
+- **Contexto:** Vários contadores consultam CNPJs simultaneamente em máquinas corporativas sem servidor/banco em nuvem dedicado. Colocar o arquivo SQLite (`simnac.db`) diretamente dentro do OneDrive causaria corrupção e arquivos duplicados de conflito.
+- **Decisão:** Manter o SQLite estritamente local em cada PC e sincronizar a equipe por meio de arquivos JSONL imutáveis em uma pasta sincronizada do SharePoint (`consultas\AAAA-MM-DD_HHmmss_USUARIO_HASH.jsonl`), com consolidação frequente em snapshots imutáveis (`consolidado\consolidado_AAAA-MM-DD_HHmmss_HASH.jsonl`), margem de segurança de 2 minutos e mesclagem *Last-Write-Wins* por `ultima_verificacao_utc`.
+- **Consequências:** Reaproveitamento integral de consultas entre todo o time com zero conflitos no OneDrive, compartilhamento automático do `Simples.zip` (`base_mensal\`) e possibilidade de distribuir atualizações Velopack via `atualizacoes\`.

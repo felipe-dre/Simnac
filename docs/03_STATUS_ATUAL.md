@@ -7,17 +7,23 @@
 
 ## Fase Atual
 
-**Fase 7 (Instalador Profissional Velopack com Auto-Update + Guia Windows Corporativo) concluída** → `Simnac-win-Setup.exe` validado localmente e integrado ao CI.
+**Fase 8 (Sincronização Compartilhada de Equipe via SharePoint / OneDrive) concluída** → Pronto para uso em equipe no Windows Corporativo.
 
 ---
 
 ## Em Andamento
 
-- Distribuição inicial do `Simnac-win-Setup.exe` para validação no time contábil.
+- Validação operacional com o time contábil no SharePoint Corporativo (`docs/08_SINCRONIZACAO_SHAREPOINT.md`).
 
 ---
 
 ## Concluído (Recente)
+
+- [x] **[Felipe S] (2026-12-13) — Fase 8 (Sincronização Compartilhada SharePoint / OneDrive + Consolidação Frequente):**
+  - Criados `TeamSyncModels.cs`, `ITeamSyncService.cs` e `TeamSyncService.cs` com arquitetura *Append-Only* (`consultas\`), snapshots imutáveis frequentes (`consolidado\`, margem de 2 min contra delay do OneDrive) e regra *Last-Write-Wins* em `SqliteCacheRepository.cs` (`MesclarCacheMaisRecenteAsync` + tabela `sync_arquivos_importados`).
+  - Integrados `FolderPicker`, assistente de 1ª abertura (`MainWindow.xaml.cs`), sincronização automática na abertura do app e antes de analisar planilhas, publicação/consolidação automática ao finalizar ou pausar consultas e card de gerenciamento + botão **Criar Estrutura Pronta para SharePoint** em `ConfiguracoesPage.xaml`.
+  - Criados `scripts/criar-estrutura-sharepoint.ps1` e a documentação completa `docs/08_SINCRONIZACAO_SHAREPOINT.md` com o passo a passo para o Windows Corporativo.
+  - Adicionados testes unitários em `tests/Simnac.Tests/TeamSyncServiceTests.cs`.
 
 - [x] **[Felipe S] (2026-12-13) — Fase 7 (Instalador Velopack com Auto-Update e Guia Windows Corporativo):**
   - Integrado `Velopack` (`1.2.161`) em `Simnac.App` com ponto de entrada explícito `Program.cs` (`DISABLE_XAML_GENERATED_MAIN` + `VelopackApp.Build().Run()`), `AppUpdateService.cs` (suporte a GitHub Releases e pasta de rede corporativa `\\servidor\...`) e card **Atualização do Aplicativo** em `ConfiguracoesPage.xaml`.

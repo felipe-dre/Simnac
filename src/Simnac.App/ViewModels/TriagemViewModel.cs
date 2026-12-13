@@ -152,6 +152,13 @@ public partial class TriagemViewModel : ObservableObject
         PossuiResultado = false;
         try
         {
+            // Antes de analisar a planilha, sincroniza consultas recentes dos colegas no SharePoint/OneDrive.
+            if (!string.IsNullOrWhiteSpace(AppServices.Settings.Atual.PastaCompartilhadaEquipe))
+            {
+                MensagemProgresso = "Sincronizando consultas recentes da equipe (SharePoint/OneDrive)...";
+                await AppServices.SincronizarEquipeSeConfiguradoAsync();
+            }
+
             var progresso = new Progress<string>(msg => MensagemProgresso = TraduzirMensagemProgresso(msg));
             ConsultaQueueSettings settings = AppServices.Settings.Atual.ParaQueueSettings();
 

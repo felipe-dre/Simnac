@@ -79,6 +79,7 @@ public sealed class ReceitaWebViewService
         }
 
         int processados = 0;
+        var publicadosNestaSessao = new List<RegistroCacheEmpresa>();
         var cronometroFila = Stopwatch.StartNew();
         double mediaInicialSegundos = 4.0 + ((Math.Max(1, settings.PausaMinimaSegundos) + Math.Max(settings.PausaMinimaSegundos, settings.PausaMaximaSegundos)) / 2.0);
 
@@ -196,19 +197,19 @@ public sealed class ReceitaWebViewService
                     cancellationToken,
                     parsed.Detalhes);
 
-                await _cacheRepository.SalvarCacheEmLoteAsync(new[]
-                {
-                    new RegistroCacheEmpresa(
-                        CnpjCompleto: item.CnpjCompleto,
-                        CnpjBasico: item.CnpjBasico,
-                        RazaoSocial: parsed.RazaoSocialDetectada ?? item.RazaoSocial,
-                        StatusSimples: parsed.StatusSimples,
-                        StatusIbsCbs: parsed.StatusIbsCbs,
-                        Origem: OrigemResultado.PortalReceitaWebView,
-                        UltimaVerificacaoUtc: parsed.ConsultadoEmUtc,
-                        Observacao: parsed.Observacao,
-                        Detalhes: parsed.Detalhes)
-                }, cancellationToken);
+                var registroConsultado = new RegistroCacheEmpresa(
+                    CnpjCompleto: item.CnpjCompleto,
+                    CnpjBasico: item.CnpjBasico,
+                    RazaoSocial: parsed.RazaoSocialDetectada ?? item.RazaoSocial,
+                    StatusSimples: parsed.StatusSimples,
+                    StatusIbsCbs: parsed.StatusIbsCbs,
+                    Origem: OrigemResultado.PortalReceitaWebView,
+                    UltimaVerificacaoUtc: parsed.ConsultadoEmUtc,
+                    Observacao: parsed.Observacao,
+                    Detalhes: parsed.Detalhes);
+
+                await _cacheRepository.SalvarCacheEmLoteAsync(new[] { registroConsultado }, cancellationToken);
+                publicadosNestaSessao.Add(registroConsultado);
 
                 processados++;
                 string resumoCurto = parsed.StatusIbsCbs == StatusRegimeIbsCbs.RegimeRegular
@@ -233,6 +234,9 @@ public sealed class ReceitaWebViewService
                     tentativaAtual,
                     "Pausado pelo operador.",
                     CancellationToken.None);
+
+                // Mesmo ao pausar, publica o que já foi consultado para a pasta compartilhada da equipe.
+                await PublicarEConsolidarEquipeAsync(publicadosNestaSessao);
                 throw;
             }
             catch (Exception ex)
@@ -273,12 +277,32 @@ public sealed class ReceitaWebViewService
         }
 
         cronometroFila.Stop();
+        await PublicarEConsolidarEquipeAsync(publicadosNestaSessao);
         AppServices.Notifications.NotificarConsultasConcluidas(processados, total, cronometroFila.Elapsed);
 
         progresso.Report(new ProgressoMotorWebView(
             processados, total, "—",
             $"Consultas concluídas! {processados:N0} de {total:N0} empresa(s) verificada(s). Sua planilha já pode ser exportada.", false,
             TempoRestanteEstimado: TimeSpan.Zero));
+    }
+
+    private static async Task PublicarEConsolidarEquipeAsync(List<RegistroCacheEmpresa> registros)
+    {
+        string pastaEquipe = AppServices.Settings.Atual.PastaCompartilhadaEquipe;
+        if (string.IsNullOrWhiteSpace(pastaEquipe) || !Directory.Exists(pastaEquipe) || registros.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await AppServices.TeamSync.PublicarConsultasAsync(pastaEquipe, registros);
+            await AppServices.SincronizarEquipeSeConfiguradoAsync(forcarConsolidacao: false);
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Não foi possível publicar consultas na pasta compartilhada da equipe.", ex);
+        }
     }
 
     private static async Task LimparCookieTempDataProviderAsync(CoreWebView2 core, string portalUrl)
