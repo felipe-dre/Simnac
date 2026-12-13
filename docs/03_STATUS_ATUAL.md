@@ -19,6 +19,7 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-13) — Guia de Continuidade Windows:** Criado `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` com roteiro de leitura, comandos de build/execução e checklist completo de validação ao vivo no Windows Pessoal e Corporativo.
 - [x] **[Felipe S] (2026-12-13) — Fase 5.2 (Renomeação Global para Simnac):**
   - Renomeados solução (`Simnac.sln`), projetos (`Simnac.Core`, `Simnac.App`, `Simnac.Tests`), diretórios, `SimnacStoragePaths.cs`, `simnac-logo.svg` e `design/interface/src/components/simnac/`.
   - Atualizados todos os namespaces, classes, arquivos XAML, `scripts/receita_simples.js` (`window.SimnacReceita`), `scripts/publish-windows-x64.ps1`, `.github/workflows/build-windows.yml` (`Simnac-win-x64-unpackaged`), protótipo (`simnac-interface`), `README.md` e toda a pasta `docs/`.

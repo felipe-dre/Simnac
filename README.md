@@ -70,3 +70,4 @@ Consulte a pasta `docs/` para as diretrizes completas de engenharia:
 - `docs/04_DECISOES_TECNICAS.md` — registro de decisões arquiteturais (ADRs).
 - `docs/05_STACK_TECNOLOGICA.md` — inventário completo de tecnologias, versões e uso.
 - `docs/06_ESTRUTURA_E_ARQUIVOS.md` — catálogo detalhado de todas as pastas e arquivos.
+- `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` — roteiro prático para retomada, validação ao vivo e empacotamento no Windows.

@@ -44,6 +44,7 @@ Concentra toda a governança, arquitetura, planejamento ativo, decisões técnic
 | `docs/04_DECISOES_TECNICAS.md` | ADRs (`ADR-001` a `ADR-005`) justificando arquitetura em 3 camadas, Unpackaged, desacoplamento macOS/Windows, CNPJ como texto e scripts externos. | Preserva o histórico do *porquê* das principais escolhas de engenharia. |
 | `docs/05_STACK_TECNOLOGICA.md` | Inventário completo de SDKs, pacotes NuGet, scripts, testes e CI/CD com versões, funcionamento e uso no app. | Referência viva de dependências; atualizado sempre que uma nova ferramenta ou pacote for adicionado. |
 | `docs/06_ESTRUTURA_E_ARQUIVOS.md` | Catálogo detalhado de todas as pastas e arquivos do projeto (este documento). | Mapa de navegação rápida para manutenção e onboarding nos 3 ambientes. |
+| `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` | Roteiro passo a passo de retomada, build, validação visual, calibração do WebView2 e publicação no Windows. | Guia inicial para continuidade imediata ao abrir o projeto no Windows Pessoal. |
 
 ### `docs/historico/`
 Arquivo morto para rotação de histórico, mantendo os arquivos principais em `docs/` leves e abaixo de 200 linhas.
