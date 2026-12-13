@@ -21,22 +21,20 @@
             <NavigationView.PaneHeader>
                 <Grid Padding="14,12,12,8" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Border
-                        Width="24"
-                        Height="24"
-                        CornerRadius="5"
-                        Background="{ThemeResource AccentFillColorDefaultBrush}">
-                        <TextBlock
-                            Text="S"
-                            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                            FontWeight="Bold"
-                            FontSize="13"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
+                        Width="28"
+                        Height="28"
+                        CornerRadius="6"
+                        VerticalAlignment="Center">
+                        <Image
+                            Source="ms-appx:///Assets/simnac-icon.png"
+                            Width="28"
+                            Height="28"
+                            Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
                         <TextBlock Text="Simnac" FontWeight="SemiBold" FontSize="14" />
                         <TextBlock
-                            Text="Simples Nacional + IBS/CBS"
+                            Text="Simples Nacional"
                             FontSize="11"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>

@@ -72,7 +72,7 @@
                         ColumnDefinitions="*,Auto,Auto"
                         ColumnSpacing="8">
                         <TextBlock
-                            Text="http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21"
+                            Text="https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21"
                             FontFamily="Consolas"
                             FontSize="11"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"

@@ -46,4 +46,8 @@ public interface ICacheRepository
         CancellationToken cancellationToken = default);
 
     Task<int> ContarTotalCacheAsync(CancellationToken cancellationToken = default);
+
+    Task<RegistroBaseReceitaLocal?> ObterUltimaBaseReceitaAsync(CancellationToken cancellationToken = default);
+
+    Task<long> SalvarBaseReceitaAsync(RegistroBaseReceitaLocal registro, CancellationToken cancellationToken = default);
 }

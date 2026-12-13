@@ -83,7 +83,19 @@ CREATE TABLE IF NOT EXISTS itens_fila (
 );
 
 CREATE INDEX IF NOT EXISTS idx_itens_fila_lote_status ON itens_fila (lote_id, status_fila);
-CREATE INDEX IF NOT EXISTS idx_itens_fila_cnpj ON itens_fila (cnpj_completo);";
+CREATE INDEX IF NOT EXISTS idx_itens_fila_cnpj ON itens_fila (cnpj_completo);
+
+CREATE TABLE IF NOT EXISTS base_rfb_versoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    competencia TEXT NOT NULL,
+    pasta_origem TEXT NOT NULL,
+    fonte INTEGER NOT NULL,
+    baixado_em_utc TEXT NOT NULL,
+    tamanho_bytes INTEGER NOT NULL,
+    caminho_arquivo TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (baixado_em_utc DESC);";
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -413,6 +425,56 @@ WHERE id = $id;";
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM empresas_cache;";
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
+    }
+
+    public async Task<RegistroBaseReceitaLocal?> ObterUltimaBaseReceitaAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+SELECT id, competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo
+FROM base_rfb_versoes
+ORDER BY id DESC
+LIMIT 1;";
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return new RegistroBaseReceitaLocal(
+            Id: reader.GetInt64(0),
+            Competencia: reader.GetString(1),
+            PastaOrigem: reader.GetString(2),
+            Fonte: (FonteBaseReceita)reader.GetInt32(3),
+            BaixadoEmUtc: DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture),
+            TamanhoBytes: reader.GetInt64(5),
+            CaminhoArquivo: reader.GetString(6));
+    }
+
+    public async Task<long> SalvarBaseReceitaAsync(
+        RegistroBaseReceitaLocal registro,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+INSERT INTO base_rfb_versoes (
+    competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo
+) VALUES (
+    $competencia, $pasta_origem, $fonte, $baixado_em_utc, $tamanho_bytes, $caminho_arquivo
+);
+SELECT last_insert_rowid();";
+
+        cmd.Parameters.AddWithValue("$competencia", registro.Competencia);
+        cmd.Parameters.AddWithValue("$pasta_origem", registro.PastaOrigem);
+        cmd.Parameters.AddWithValue("$fonte", (int)registro.Fonte);
+        cmd.Parameters.AddWithValue("$baixado_em_utc", registro.BaixadoEmUtc.ToString("O", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$tamanho_bytes", registro.TamanhoBytes);
+        cmd.Parameters.AddWithValue("$caminho_arquivo", registro.CaminhoArquivo);
+
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 
     private async Task<SqliteConnection> AbrirConexaoAsync(CancellationToken cancellationToken)

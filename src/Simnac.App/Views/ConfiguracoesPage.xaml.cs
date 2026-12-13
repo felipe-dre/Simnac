@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Simnac.App.ViewModels;
 
@@ -10,5 +11,10 @@ public sealed partial class ConfiguracoesPage : Page
     public ConfiguracoesPage()
     {
         InitializeComponent();
+    }
+
+    private async void Page_Loaded(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.CarregarStatusBaseLocalAsync();
     }
 }

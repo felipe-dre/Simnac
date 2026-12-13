@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "updatedAt": "2026-12-13",
   "author": "Felipe S",
-  "portalUrl": "http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21",
+  "portalUrl": "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21",
   "cookieToClear": {
     "name": ".AspNetCore.Mvc.CookieTempDataProvider",
     "reason": "Evita o acúmulo de cabeçalhos entre consultas sequenciais que provoca HTTP 431 (Request Header Fields Too Large)."

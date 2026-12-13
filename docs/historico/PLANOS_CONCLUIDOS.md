@@ -110,3 +110,14 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 ### Entregas Concluídas
 - Solução, projetos, pastas e arquivos renomeados integralmente para **Simnac** (`Simnac.sln`, `src/Simnac.Core`, `src/Simnac.App`, `tests/Simnac.Tests`, `SimnacStoragePaths.cs`, `simnac-logo.svg`, `design/interface/src/components/simnac/`).
 - Namespaces, XAML, armazenamento local (`%LOCALAPPDATA%\Simnac\simnac.db`, logs `simnac-*.log`), objeto JS (`window.SimnacReceita`), script PowerShell, workflow CI (`Simnac-win-x64-unpackaged`), protótipo (`simnac-interface`) e toda a documentação migrados sem alterar nenhuma referência fiscal a `Simples` / `Simples.zip`.
+
+---
+
+## Etapas A e B — Validação de Build Windows, Ajustes de UI e Ícone Oficial (Concluídas em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Habilitado `<EnableMsixTooling>true</EnableMsixTooling>` em `src/Simnac.App/Simnac.App.csproj` e `SqliteConnection.ClearAllPools()` nos testes SQLite para compatibilidade plena no Windows.
+- Gerados `simnac.ico` e `simnac-icon.png` a partir de `design/interface/Logos/Icone.png` e aplicados ao `.exe`, janela e `NavigationView`.
+- Corrigidos `NumberBox` (`SpinButtonPlacementMode="Inline"`), corte horizontal em `ConfiguracoesPage.xaml`, subtítulo truncado em `MainWindow.xaml` e URL oficial HTTPS da Receita Federal (`https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21`).

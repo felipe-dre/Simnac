@@ -17,11 +17,21 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
 
         AppServices.MainWindowHandle = WindowNative.GetWindowHandle(this);
+        AplicarIconeJanela();
         AppServices.AplicarTemaCallback = AplicarTema;
         AppServices.NavegarParaCallback = NavegarPara;
         AplicarTema(AppServices.ConverterTema(AppServices.Settings.Atual.TemaAplicacao));
 
         NavegarPara("dashboard");
+    }
+
+    private void AplicarIconeJanela()
+    {
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "simnac.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
     }
 
     private void AplicarTema(ElementTheme tema)

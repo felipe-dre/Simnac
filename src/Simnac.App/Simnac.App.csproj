@@ -7,13 +7,16 @@
     <RootNamespace>Simnac.App</RootNamespace>
     <AssemblyName>Simnac.App</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\simnac.ico</ApplicationIcon>
     <Platforms>x86;x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
     <!-- WinUI 3 Unpackaged e Self-Contained: gera .exe padrão sem exigir certificados MSIX no Windows corporativo -->
+    <!-- EnableMsixTooling habilita as tarefas PRI do Windows App SDK via dotnet CLI sem depender do Visual Studio instalado -->
     <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
   </PropertyGroup>
@@ -27,6 +30,12 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.250602001" />
+  </ItemGroup>
+
+  <!-- Garante cópia do ícone oficial para o diretório de saída em modo Unpackaged -->
+  <ItemGroup>
+    <Content Include="Assets\simnac.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\simnac-icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Copia os scripts externos do WebView2 para a saída, permitindo manutenção sem recompilar o executável -->

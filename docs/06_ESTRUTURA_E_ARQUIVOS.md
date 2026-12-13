@@ -86,6 +86,7 @@ Contém entidades de domínio, enums e regras de normalização de CNPJ.
 | `EmpresaEntrada.cs` | Records `EmpresaEntrada`, `LinhaInvalidaImportacao` e `ResultadoImportacaoLote`. | Representa os registros validados, duplicados removidos e erros de um arquivo importado. |
 | `RegistroSimplesOffline.cs` | Record `RegistroSimplesOffline` e método `ClassificarStatus()`. | Modela uma linha da base pública `Simples.zip` e decide se a empresa é `OptanteSimples`, `NaoOptante` ou `Mei`. |
 | `RegistroCacheEmpresa.cs` | Records `RegistroCacheEmpresa` (com `EstaValido`), `LoteProcessamento`, `ItemFilaConsulta`, `ResumoTriagemLote` e `ResultadoConsultaPortal`. | Estrutura os dados persistidos no SQLite, itens da fila web e resumos exibidos na UI. |
+| `BaseReceitaModels.cs` | Enum `FonteBaseReceita` e records `BaseReceitaDisponivel`, `RegistroBaseReceitaLocal`, `BaseDownloadProgress`, `ResultadoVerificacaoBase` e `ResultadoAtualizacaoBase`. | Modela a descoberta, progresso de streaming e controle de versão da base `Simples.zip`. |
 
 ### `src/Simnac.Core/Interfaces/`
 Contém os contratos que desacoplam o núcleo da camada de interface WinUI 3.
@@ -96,6 +97,7 @@ Contém os contratos que desacoplam o núcleo da camada de interface WinUI 3.
 | `ITriagemOfflineService.cs` | Interface `ITriagemOfflineService` (`ValidarBaseAsync`, `ConsultarLoteOfflineAsync`). | Contrato da Camada 1 (triagem offline em DuckDB). |
 | `ICacheRepository.cs` | Interface `ICacheRepository` (operações de schema, cache, lotes e fila). | Contrato da Camada 2 (persistência em SQLite). |
 | `IOrquestradorTriagemService.cs` | Interfaces `IOrquestradorTriagemService`, `IResultadoReceitaParser` e `IExportadorResultadosService`. | Contratos do pipeline de triagem, interpretação de texto do portal e exportação CSV/Excel. |
+| `IBaseReceitaUpdaterService.cs` | Interface `IBaseReceitaUpdaterService` (`ObterBaseLocalAsync`, `DescobrirUltimaVersaoDisponivelAsync`, `VerificarStatusAsync`, `VerificarEBaixarAsync`). | Contrato do serviço de atualização automática e controle de versão da base `Simples.zip`. |
 
 ### `src/Simnac.Core/Data/`
 Contém as implementações concretas de acesso a dados locais (DuckDB e SQLite).
@@ -117,6 +119,7 @@ Contém os serviços de negócio, importação, parsing, exportação e logging.
 | `ResultadoReceitaParser.cs` | Implementação de `IResultadoReceitaParser` com regex e normalização de acentos. | Interpreta o texto extraído do portal da Receita classificando Simples Nacional, SIMEI e Regime Regular de IBS/CBS. |
 | `ExportadorResultadosService.cs` | Implementação de `IExportadorResultadosService`. | Exporta os resultados do lote para CSV (UTF-8 com BOM, `;`) e Excel `.xlsx` (CNPJ em formato texto `@`). |
 | `FileLoggerService.cs` | Gravador thread-safe de logs diários (`simnac-AAAA-MM-DD.log`). | Registra eventos operacionais e exceções em `%LOCALAPPDATA%\Simnac\logs\` para diagnóstico. |
+| `BaseReceitaUpdaterService.cs` | Implementação de `IBaseReceitaUpdaterService` com parsers HTML (RFB `AAAA-MM/` e Mirror Casa dos Dados `AAAA-MM-DD/`), streaming 80 KB para `.part`, validação ZIP e controle SQLite. | Automatiza a atualização mensal resiliente da base pública `Simples.zip` sem carregar o arquivo em RAM. |
 
 ---
 
@@ -130,7 +133,7 @@ Camada de apresentação nativa para Windows 10/11 usando `Microsoft.UI.Xaml`, p
 | `src/Simnac.App/app.manifest` | Manifesto de compatibilidade Windows 10/11 e DPI awareness `PerMonitorV2`. | Garante renderização nítida em monitores de alta densidade (HiDPI). |
 | `src/Simnac.App/App.xaml` e `App.xaml.cs` | Recursos globais `XamlControlsResources` e inicialização da `MainWindow`. | Ponto de entrada do processo WinUI 3. |
 | `src/Simnac.App/MainWindow.xaml` e `MainWindow.xaml.cs` | Janela principal com `MicaBackdrop`, `NavigationView` (5 seções) e gerenciamento de tema Claro/Escuro. | Shell de navegação do aplicativo desktop. |
-| `src/Simnac.App/Assets/` | Contém `simnac-logo.svg` (logotipo oficial em `#0067C0`) e `.gitkeep`. | Centraliza ícones e recursos visuais da aplicação WinUI 3. |
+| `src/Simnac.App/Assets/` | Contém `simnac.ico` (ícone multi-resolução do `.exe`/janela), `simnac-icon.png` (ícone do cabeçalho), `simnac-logo.svg` e `.gitkeep`. | Centraliza ícones e recursos visuais da aplicação WinUI 3. |
 
 ### `src/Simnac.App/Services/`
 Serviços de infraestrutura exclusivos da camada desktop Windows.
@@ -182,6 +185,7 @@ Projeto multiplataforma que valida o `Simnac.Core` no macOS, Windows e GitHub Ac
 | `OrquestradorTriagemServiceTests.cs` | Teste integrado combinando importação CSV + `Simples.zip` + cache SQLite pré-populado. | Garante que apenas optantes fora do cache (e recém-abertos configurados) vão para a fila web. |
 | `ResultadoReceitaParserTests.cs` | Testes de interpretação de textos de Optante com Regime Regular IBS/CBS, Não Optante e SIMEI. | Valida a classificação tributária extraída do portal. |
 | `ExportadorResultadosServiceTests.cs` | Testes de geração de CSV e `.xlsx` verificando preservação de zeros à esquerda. | Garante saída confiável para abertura no Excel corporativo. |
+| `BaseReceitaUpdaterServiceTests.cs` | Testes com `HttpMessageHandler` mockado para parser HTML RFB/Mirror, fallback automático, bloqueio de download redundante, atualização forçada e cancelamento seguro do `.part`. | Valida toda a resiliência do atualizador automático do `Simples.zip` no macOS e no Windows. |
 
 ---
 

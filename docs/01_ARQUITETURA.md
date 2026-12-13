@@ -55,7 +55,7 @@ Para reduzir drasticamente o volume de requisições online e mitigar bloqueios,
 ## 3. Detalhamento das Camadas
 
 ### 3.1. Camada 1 — Triagem Offline (`Simnac.Core.Data`)
-- **Fonte de dados:** Arquivo mensal público `Simples.zip` da Receita Federal (ou equivalente em Parquet, como CNPJ Aberto / Casa dos Dados).
+- **Fonte de dados:** Arquivo mensal público `Simples.zip` da Receita Federal (ou equivalente em Parquet, como CNPJ Aberto / Casa dos Dados), agora com **descoberta automática e download resiliente via `BaseReceitaUpdaterService`** (fonte primária `arquivos.receitafederal.gov.br` em `AAAA-MM/` com fallback automático para o Mirror Casa dos Dados em `AAAA-MM-DD/`, streaming com buffer de 80 KB para `.part`, validação ZIP e gravação em `%LOCALAPPDATA%\Simnac\base_rfb\Simples.zip`).
 - **Layout verificado do `Simples.zip` real (`Temp/Simples.zip`):**
   - Arquivo compactado (~300 MB) contendo um único arquivo interno no padrão `F.K03200$W.SIMPLES.CSV.Dxxxxx` (~3,23 GB descompactado);
   - Mais de 50 milhões de registros, 7 colunas **sem cabeçalho**, delimitador `;`, valores entre aspas duplas `"..."`, codificação `ISO-8859-1`;
@@ -73,10 +73,11 @@ Para reduzir drasticamente o volume de requisições online e mitigar bloqueios,
   - `Lotes`: metadados do lote importado (arquivo origem, data, totais de triagem).
   - `EmpresasCache`: CNPJ completo (14 chars `TEXT`), CNPJ básico (8 chars `TEXT`), razão social (se disponível), status Simples Nacional, status Regime Regular IBS/CBS, origem do resultado (`Offline` ou `ReceitaWeb`), data da última verificação.
   - `ItensFila`: relacionamento lote ↔ CNPJ com estado (`Pendente`, `EmConsulta`, `AguardandoCaptcha`, `Concluido`, `Erro`), número de tentativas e mensagem de erro.
+  - `base_rfb_versoes`: controle de versão local da base `Simples.zip` baixada (competência `AAAA-MM`, pasta original, fonte, data/hora UTC, tamanho em bytes e caminho do arquivo).
 - **Janela de validade:** Configurável pelo usuário (padrão 30, 60 ou 90 dias). CNPJs com consulta válida dentro da janela são respondidos diretamente pelo cache.
 
 ### 3.3. Camada 3 — Motor de Consulta WebView2 (`Simnac.App.Services`)
-- **Alvo:** Portal oficial da Receita Federal (`http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21`).
+- **Alvo:** Portal oficial da Receita Federal (`https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21`).
 - **Controle nativo:** `Microsoft.Web.WebView2` embarcado no WinUI 3, evitando flags típicas de drivers automatizados (`navigator.webdriver`).
 - **Higienização de Cookies (Mitigação HTTP 431):** Antes de cada nova consulta na fila, o serviço remove explicitamente o cookie `.AspNetCore.Mvc.CookieTempDataProvider` via `CoreWebView2CookieManager`, evitando o acúmulo de cabeçalhos que provoca erro `HTTP 431 - Request Header Fields Too Large`.
 - **Cadência humanizada:** Intervalo aleatório com jitter (ex.: 3 a 7 segundos) entre submissões.

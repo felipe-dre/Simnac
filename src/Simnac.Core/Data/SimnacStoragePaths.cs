@@ -24,4 +24,14 @@ public static class SimnacStoragePaths
     {
         return Path.Combine(ObterDiretorioDadosUsuario(), NomeArquivoBancoCache);
     }
+
+    public static string ObterDiretorioBaseReceita()
+    {
+        return Path.Combine(ObterDiretorioDadosUsuario(), "base_rfb");
+    }
+
+    public static string ObterCaminhoSimplesZipPadrao()
+    {
+        return Path.Combine(ObterDiretorioBaseReceita(), "Simples.zip");
+    }
 }

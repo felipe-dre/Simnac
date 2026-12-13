@@ -47,3 +47,12 @@
 - **Contexto:** Alterações pontuais no HTML do portal da Receita Federal não devem exigir recompilação do executável, e consultas sequenciais no portal acumulam o cookie `.AspNetCore.Mvc.CookieTempDataProvider`, causando falhas `HTTP 431`.
 - **Decisão:** Manter `scripts/receita_simples.js` e `scripts/selectors.json` fora do código compilado (carregados em runtime) e limpar explicitamente o cookie `.AspNetCore.Mvc.CookieTempDataProvider` via `CoreWebView2CookieManager` entre consultas.
 - **Consequências:** Manutenção rápida de seletores em campo e eliminação de erros `HTTP 431` em lotes longos.
+
+---
+
+## ADR-006: Descoberta Dinâmica, Fallback de Mirror e Controle de Versão do `Simples.zip`
+- **Data:** 2026-12-13 — [Felipe S]
+- **Status:** Aceita
+- **Contexto:** Baixar manualmente ~310 MB todos os meses no portal de Dados Abertos da Receita Federal gera atrito operacional, além de o servidor oficial sofrer instabilidades periódicas (HTTP 5xx/403 e timeouts).
+- **Decisão:** Implementar `BaseReceitaUpdaterService` em `Simnac.Core` com descoberta dinâmica de pastas (`AAAA-MM/` na Receita Federal e fallback automático `AAAA-MM-DD/` no Mirror Casa dos Dados), streaming com buffer de 80 KB para `.part`, validação ZIP antes do rename atômico e persistência da competência canônica (`AAAA-MM`) na tabela SQLite `base_rfb_versoes`.
+- **Consequências:** Atualização com um clique na interface WinUI 3, baixo consumo de RAM, proteção contra arquivos corrompidos e eliminação de downloads duplicados quando a base já está atualizada.

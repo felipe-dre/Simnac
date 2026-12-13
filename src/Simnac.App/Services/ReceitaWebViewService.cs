@@ -316,7 +316,7 @@ public sealed class ReceitaWebViewService
             }
         }
 
-        return "http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21";
+        return "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21";
     }
 
     private static void EmitirAlertaSonoroDiscreto()

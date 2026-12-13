@@ -22,6 +22,7 @@ public static class AppServices
     public static ILoteImporter LoteImporter { get; } = new LoteImporterService();
     public static ITriagemOfflineService TriagemOffline { get; } = new DuckDbTriagemOfflineService();
     public static ICacheRepository CacheRepository { get; } = new SqliteCacheRepository();
+    public static IBaseReceitaUpdaterService BaseReceitaUpdater { get; } = new BaseReceitaUpdaterService(CacheRepository);
     public static IResultadoReceitaParser ResultadoParser { get; } = new ResultadoReceitaParser();
     public static IExportadorResultadosService Exportador { get; } = new ExportadorResultadosService();
 

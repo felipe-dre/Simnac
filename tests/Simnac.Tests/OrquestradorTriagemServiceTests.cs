@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using Simnac.Core.Data;
 using Simnac.Core.Models;
 using Simnac.Core.Services;
@@ -82,6 +83,9 @@ CNPJ;Razao
 
     public void Dispose()
     {
+        // Libera locks do connection pool do Microsoft.Data.Sqlite antes de remover o diretório temporário no Windows.
+        SqliteConnection.ClearAllPools();
+
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

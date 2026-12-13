@@ -19,6 +19,9 @@ public partial class TriagemViewModel : ObservableObject
     private string _caminhoBaseSimples = AppServices.Settings.Atual.CaminhoBaseSimples;
 
     [ObservableProperty]
+    private string _resumoBaseLocal = "Nenhuma base gerenciada baixada (baixe em Configurações)";
+
+    [ObservableProperty]
     private double _diasValidadeCache = AppServices.Settings.Atual.DiasValidadeCache;
 
     [ObservableProperty]
@@ -65,6 +68,34 @@ public partial class TriagemViewModel : ObservableObject
 
     [RelayCommand]
     private void IrParaMotorWebView() => AppServices.NavegarParaCallback?.Invoke("motor");
+
+    [RelayCommand]
+    private void IrParaConfiguracoes() => AppServices.NavegarParaCallback?.Invoke("configuracoes");
+
+    public async Task CarregarEstadoBaseLocalAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(AppServices.Settings.Atual.CaminhoBaseSimples))
+        {
+            CaminhoBaseSimples = AppServices.Settings.Atual.CaminhoBaseSimples;
+        }
+
+        try
+        {
+            RegistroBaseReceitaLocal? local = await AppServices.BaseReceitaUpdater.ObterBaseLocalAsync();
+            if (local is not null && File.Exists(local.CaminhoArquivo))
+            {
+                ResumoBaseLocal = $"Base gerenciada ativa: competência {local.Competencia} ({BaseReceitaUpdaterService.FormatarNomeFonte(local.Fonte)})";
+                if (string.IsNullOrWhiteSpace(CaminhoBaseSimples))
+                {
+                    CaminhoBaseSimples = local.CaminhoArquivo;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao carregar status da base local na tela de Triagem.", ex);
+        }
+    }
 
     [RelayCommand]
     private async Task SelecionarLoteAsync()
