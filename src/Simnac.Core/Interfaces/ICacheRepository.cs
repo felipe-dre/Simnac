@@ -1,0 +1,49 @@
+using Simnac.Core.Models;
+
+namespace Simnac.Core.Interfaces;
+
+/// <summary>
+/// Contrato da Camada 2 — Persistência de cache local, lotes e filas de consulta em SQLite.
+/// </summary>
+public interface ICacheRepository
+{
+    Task InicializarAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyDictionary<string, RegistroCacheEmpresa>> ObterCachePorCnpjsAsync(
+        IEnumerable<string> cnpjsCompletos,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<RegistroCacheEmpresa>> ListarCacheAsync(
+        string? filtroTexto = null,
+        int limite = 500,
+        CancellationToken cancellationToken = default);
+
+    Task SalvarCacheEmLoteAsync(
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default);
+
+    Task<long> CriarLoteComItensAsync(
+        LoteProcessamento lote,
+        IEnumerable<ItemFilaConsulta> itens,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<LoteProcessamento>> ListarLotesRecentesAsync(
+        int limite = 20,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ItemFilaConsulta>> ListarItensFilaPorLoteAsync(
+        long loteId,
+        StatusItemFila? filtroStatus = null,
+        CancellationToken cancellationToken = default);
+
+    Task AtualizarItemFilaAsync(
+        long itemId,
+        StatusItemFila novoStatus,
+        StatusSimplesNacional statusSimples,
+        StatusRegimeIbsCbs statusIbsCbs,
+        int tentativas,
+        string? mensagemErro,
+        CancellationToken cancellationToken = default);
+
+    Task<int> ContarTotalCacheAsync(CancellationToken cancellationToken = default);
+}

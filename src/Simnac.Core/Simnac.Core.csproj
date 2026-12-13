@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Núcleo 100% multiplataforma para compilar e testar no macOS e no Windows -->
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Simnac.Core</RootNamespace>
+    <AssemblyName>Simnac.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Importação e exportação de planilhas Excel (.xlsx) 100% multiplataforma -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <!-- Camada 1: Triagem offline em massa do Simples.zip / Parquet -->
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
+    <!-- Camada 2: Cache local e filas de consulta em SQLite -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+  </ItemGroup>
+
+</Project>

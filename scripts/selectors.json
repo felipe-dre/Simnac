@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-13",
+  "author": "Felipe S",
+  "portalUrl": "http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21",
+  "cookieToClear": {
+    "name": ".AspNetCore.Mvc.CookieTempDataProvider",
+    "reason": "Evita o acúmulo de cabeçalhos entre consultas sequenciais que provoca HTTP 431 (Request Header Fields Too Large)."
+  },
+  "selectors": {
+    "iframeConsulta": "iframe[src*='ConsultaOptantes'], iframe#frame, iframe",
+    "cnpjInput": "input[name*='Cnpj'], input[id*='Cnpj'], input[placeholder*='CNPJ']",
+    "submitButton": "button[type='submit'], input[type='submit'], button.btn-success",
+    "captchaContainers": [
+      "iframe[src*='hcaptcha.com']",
+      ".h-captcha",
+      "div[data-sitekey]",
+      "#captcha"
+    ],
+    "resultPanel": "#conteudo, .panel-body, .card-body, main",
+    "errorAlert": ".alert-danger, .validation-summary-errors, .erro"
+  },
+  "textMarkers": {
+    "simplesOptante": [
+      "Optante pelo Simples Nacional",
+      "É optante pelo Simples Nacional"
+    ],
+    "simplesNaoOptante": [
+      "NÃO optante pelo Simples Nacional",
+      "Não optante pelo Simples Nacional"
+    ],
+    "ibsCbsRegimeRegular": [
+      "IBS",
+      "CBS",
+      "Regime Regular"
+    ]
+  }
+}

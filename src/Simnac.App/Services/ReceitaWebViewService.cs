@@ -1,0 +1,336 @@
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+using Simnac.Core.Interfaces;
+using Simnac.Core.Models;
+using Simnac.Core.Services;
+
+namespace Simnac.App.Services;
+
+/// <summary>
+/// Progresso emitido pelo motor WebView2 durante a execução da fila em Modo Copiloto.
+/// </summary>
+public sealed record ProgressoMotorWebView(
+    int Processados,
+    int Total,
+    string CnpjAtual,
+    string Mensagem,
+    bool AguardandoCaptcha);
+
+/// <summary>
+/// Motor da Camada 3 — Automação nativa via Microsoft Edge WebView2 em Modo Copiloto.
+///
+/// Regras críticas implementadas:
+/// 1) Carrega seletores e JS exclusivamente dos arquivos externos em scripts/ (sem hardcode no binário).
+/// 2) Remove o cookie ".AspNetCore.Mvc.CookieTempDataProvider" via CoreWebView2CookieManager entre consultas
+///    para prevenir erro HTTP 431 (Request Header Fields Too Large).
+/// 3) Aplica pausas aleatórias (jitter configurável, padrão 3s a 7s) entre requisições.
+/// 4) Detecta hCaptcha, pausa automaticamente a fila, emite alerta sonoro/visual discreto e retoma
+///    assim que o operador concluir a validação manual no próprio WebView2.
+/// </summary>
+public sealed class ReceitaWebViewService
+{
+    private const uint MbIconAsterisk = 0x00000040;
+    private readonly WebViewScriptLoader _scriptLoader;
+    private readonly ICacheRepository _cacheRepository;
+    private readonly IResultadoReceitaParser _parser;
+    private readonly FileLoggerService _logger;
+    private readonly Random _random = new();
+
+    public ReceitaWebViewService(
+        WebViewScriptLoader scriptLoader,
+        ICacheRepository cacheRepository,
+        IResultadoReceitaParser parser,
+        FileLoggerService logger)
+    {
+        _scriptLoader = scriptLoader;
+        _cacheRepository = cacheRepository;
+        _parser = parser;
+        _logger = logger;
+    }
+
+    public async Task ExecutarFilaAsync(
+        WebView2 webView,
+        long loteId,
+        ConsultaQueueSettings settings,
+        IProgress<ProgressoMotorWebView> progresso,
+        CancellationToken cancellationToken)
+    {
+        await webView.EnsureCoreWebView2Async();
+        CoreWebView2 core = webView.CoreWebView2;
+
+        string scriptReceitaJs = await _scriptLoader.LerScriptReceitaAsync(cancellationToken);
+        string selectorsJson = await _scriptLoader.LerSeletoresJsonAsync(cancellationToken);
+        string portalUrl = ExtrairPortalUrl(selectorsJson);
+
+        IReadOnlyList<ItemFilaConsulta> pendentes =
+            await _cacheRepository.ListarItensFilaPorLoteAsync(loteId, StatusItemFila.Pendente, cancellationToken);
+
+        int total = pendentes.Count;
+        if (total == 0)
+        {
+            progresso.Report(new ProgressoMotorWebView(0, 0, "—", "Não há itens pendentes na fila deste lote.", false));
+            return;
+        }
+
+        int processados = 0;
+        foreach (ItemFilaConsulta item in pendentes)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            int tentativaAtual = item.Tentativas + 1;
+            progresso.Report(new ProgressoMotorWebView(
+                processados, total, item.CnpjCompleto,
+                $"Preparando consulta do CNPJ {item.CnpjCompleto}...", false));
+
+            await _cacheRepository.AtualizarItemFilaAsync(
+                item.Id,
+                StatusItemFila.EmConsulta,
+                item.StatusSimples,
+                item.StatusIbsCbs,
+                tentativaAtual,
+                null,
+                cancellationToken);
+
+            try
+            {
+                // Limpeza obrigatória do cookie TempDataProvider para evitar erro HTTP 431 em lotes longos.
+                if (AppServices.Settings.Atual.LimparCookieHttp431)
+                {
+                    await LimparCookieTempDataProviderAsync(core, portalUrl);
+                }
+
+                await NavegarEAguardarCarregamentoAsync(core, portalUrl, cancellationToken);
+                await core.ExecuteScriptAsync(scriptReceitaJs);
+
+                // Preenche o CNPJ como string via script desacoplado.
+                string cnpjJson = JsonSerializer.Serialize(item.CnpjCompleto);
+                await core.ExecuteScriptAsync($"window.SimnacReceita.fillCnpj({cnpjJson}, {selectorsJson});");
+
+                // Verifica se o portal exige hCaptcha já antes do envio ou logo após o clique.
+                bool captchaInicial = await DetectarCaptchaAsync(core, selectorsJson);
+                if (!captchaInicial)
+                {
+                    await core.ExecuteScriptAsync($"window.SimnacReceita.submitConsulta({selectorsJson});");
+                    await Task.Delay(1200, cancellationToken);
+                }
+
+                // Aguarda carregamento do resultado, pausando automaticamente no Modo Copiloto se houver hCaptcha.
+                bool alertaEmitido = false;
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    // Reinjeta o helper caso a submissão tenha causado reload completo da página.
+                    await core.ExecuteScriptAsync(scriptReceitaJs);
+
+                    if (await VerificarResultadoCarregadoAsync(core, selectorsJson))
+                    {
+                        break;
+                    }
+
+                    bool captchaPresente = await DetectarCaptchaAsync(core, selectorsJson);
+                    if (captchaPresente && !alertaEmitido)
+                    {
+                        alertaEmitido = true;
+                        if (AppServices.Settings.Atual.AlertaSonoroCaptcha)
+                        {
+                            EmitirAlertaSonoroDiscreto();
+                        }
+                        await _cacheRepository.AtualizarItemFilaAsync(
+                            item.Id,
+                            StatusItemFila.AguardandoCaptcha,
+                            item.StatusSimples,
+                            item.StatusIbsCbs,
+                            tentativaAtual,
+                            "Aguardando validação manual (hCaptcha) no Modo Copiloto.",
+                            cancellationToken);
+
+                        progresso.Report(new ProgressoMotorWebView(
+                            processados, total, item.CnpjCompleto,
+                            $"hCaptcha detectado para {item.CnpjCompleto}. Resolva no navegador para retomada automática.",
+                            true));
+                    }
+
+                    await Task.Delay(1000, cancellationToken);
+                }
+
+                string extractRaw = await core.ExecuteScriptAsync(
+                    $"window.SimnacReceita.extractResult({selectorsJson});");
+
+                string textoPagina = ExtrairTextoResultado(extractRaw);
+                ResultadoConsultaPortal parsed = _parser.Interpretar(item.CnpjCompleto, textoPagina);
+
+                await _cacheRepository.AtualizarItemFilaAsync(
+                    item.Id,
+                    StatusItemFila.Concluido,
+                    parsed.StatusSimples,
+                    parsed.StatusIbsCbs,
+                    tentativaAtual,
+                    parsed.Observacao,
+                    cancellationToken);
+
+                await _cacheRepository.SalvarCacheEmLoteAsync(new[]
+                {
+                    new RegistroCacheEmpresa(
+                        CnpjCompleto: item.CnpjCompleto,
+                        CnpjBasico: item.CnpjBasico,
+                        RazaoSocial: parsed.RazaoSocialDetectada ?? item.RazaoSocial,
+                        StatusSimples: parsed.StatusSimples,
+                        StatusIbsCbs: parsed.StatusIbsCbs,
+                        Origem: OrigemResultado.PortalReceitaWebView,
+                        UltimaVerificacaoUtc: parsed.ConsultadoEmUtc,
+                        Observacao: parsed.Observacao)
+                }, cancellationToken);
+
+                processados++;
+                progresso.Report(new ProgressoMotorWebView(
+                    processados, total, item.CnpjCompleto,
+                    $"Concluído: {item.CnpjCompleto} → {parsed.StatusSimples} | IBS/CBS: {parsed.StatusIbsCbs}",
+                    false));
+            }
+            catch (OperationCanceledException)
+            {
+                await _cacheRepository.AtualizarItemFilaAsync(
+                    item.Id,
+                    StatusItemFila.Pendente,
+                    item.StatusSimples,
+                    item.StatusIbsCbs,
+                    tentativaAtual,
+                    "Pausado pelo operador.",
+                    CancellationToken.None);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.Erro($"Erro ao consultar CNPJ {item.CnpjCompleto} no WebView2.", ex);
+                await _cacheRepository.AtualizarItemFilaAsync(
+                    item.Id,
+                    StatusItemFila.Erro,
+                    item.StatusSimples,
+                    item.StatusIbsCbs,
+                    tentativaAtual,
+                    ex.Message,
+                    cancellationToken);
+
+                processados++;
+                progresso.Report(new ProgressoMotorWebView(
+                    processados, total, item.CnpjCompleto,
+                    $"Erro em {item.CnpjCompleto}: {ex.Message}", false));
+            }
+
+            // Pausa humanizada com jitter entre consultas para evitar bloqueio por taxa.
+            if (processados < total)
+            {
+                int minMs = Math.Max(1, settings.PausaMinimaSegundos) * 1000;
+                int maxMs = Math.Max(minMs, settings.PausaMaximaSegundos * 1000);
+                int esperaMs = _random.Next(minMs, maxMs + 1);
+
+                progresso.Report(new ProgressoMotorWebView(
+                    processados, total, item.CnpjCompleto,
+                    $"Aguardando {esperaMs / 1000.0:F1}s (cadência anti-bloqueio) antes do próximo CNPJ...",
+                    false));
+
+                await Task.Delay(esperaMs, cancellationToken);
+            }
+        }
+
+        progresso.Report(new ProgressoMotorWebView(
+            processados, total, "—",
+            $"Fila concluída! {processados} de {total} consultas processadas.", false));
+    }
+
+    private static async Task LimparCookieTempDataProviderAsync(CoreWebView2 core, string portalUrl)
+    {
+        CoreWebView2CookieManager cookieManager = core.CookieManager;
+        IReadOnlyList<CoreWebView2Cookie> cookies = await cookieManager.GetCookiesAsync(portalUrl);
+
+        foreach (CoreWebView2Cookie cookie in cookies)
+        {
+            if (cookie.Name.Equals(WebViewScriptLoader.CookieTempDataProviderName, StringComparison.OrdinalIgnoreCase))
+            {
+                cookieManager.DeleteCookie(cookie);
+            }
+        }
+    }
+
+    private static Task NavegarEAguardarCarregamentoAsync(
+        CoreWebView2 core,
+        string url,
+        CancellationToken cancellationToken)
+    {
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void OnCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
+        {
+            sender.NavigationCompleted -= OnCompleted;
+            tcs.TrySetResult(args.IsSuccess);
+        }
+
+        core.NavigationCompleted += OnCompleted;
+        using CancellationTokenRegistration reg = cancellationToken.Register(() =>
+        {
+            core.NavigationCompleted -= OnCompleted;
+            tcs.TrySetCanceled(cancellationToken);
+        });
+
+        core.Navigate(url);
+        return tcs.Task;
+    }
+
+    private static async Task<bool> DetectarCaptchaAsync(CoreWebView2 core, string selectorsJson)
+    {
+        string raw = await core.ExecuteScriptAsync($"window.SimnacReceita.detectCaptcha({selectorsJson});");
+        using JsonDocument doc = JsonDocument.Parse(raw);
+        return doc.RootElement.TryGetProperty("captchaDetected", out JsonElement prop) && prop.GetBoolean();
+    }
+
+    private static async Task<bool> VerificarResultadoCarregadoAsync(CoreWebView2 core, string selectorsJson)
+    {
+        string raw = await core.ExecuteScriptAsync($"window.SimnacReceita.hasResultLoaded({selectorsJson});");
+        using JsonDocument doc = JsonDocument.Parse(raw);
+        return doc.RootElement.TryGetProperty("loaded", out JsonElement prop) && prop.GetBoolean();
+    }
+
+    private static string ExtrairTextoResultado(string rawJson)
+    {
+        using JsonDocument doc = JsonDocument.Parse(rawJson);
+        if (doc.RootElement.TryGetProperty("rawText", out JsonElement prop) && prop.ValueKind == JsonValueKind.String)
+        {
+            return prop.GetString() ?? string.Empty;
+        }
+
+        return string.Empty;
+    }
+
+    private static string ExtrairPortalUrl(string selectorsJson)
+    {
+        using JsonDocument doc = JsonDocument.Parse(selectorsJson);
+        if (doc.RootElement.TryGetProperty("portalUrl", out JsonElement prop) && prop.ValueKind == JsonValueKind.String)
+        {
+            string? url = prop.GetString();
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                return url;
+            }
+        }
+
+        return "http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.aspx?id=21";
+    }
+
+    private static void EmitirAlertaSonoroDiscreto()
+    {
+        try
+        {
+            _ = MessageBeep(MbIconAsterisk);
+        }
+        catch
+        {
+            // Ignora em ambientes sem dispositivo de áudio ativo.
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool MessageBeep(uint uType);
+}

@@ -1,0 +1,57 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+publish/
+artifacts/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.log
+*.nupkg
+*.snupkg
+TestResults/
+coverage/
+
+# Bancos de dados locais (Cache SQLite e bases temporárias DuckDB)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.duckdb
+*.duckdb.wal
+
+# Bases públicas da Receita Federal, pasta local Temp e planilhas de operação
+Temp/
+temp/
+Simples.zip
+*SIMPLES*.zip
+*Simples*.zip
+*.parquet
+dados_rfb/
+lotes_locais/
+exports/
+
+# Protótipo de interface (Node / Vite / Bun)
+design/interface/node_modules/
+design/interface/dist/
+design/interface/.output/
+design/interface/.vinxi/
+design/interface/.oj-cache/
+
+# Arquivos de sistema operacional (macOS e Windows)
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini

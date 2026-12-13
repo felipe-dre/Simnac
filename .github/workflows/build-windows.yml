@@ -1,0 +1,65 @@
+name: Build Windows (WinUI 3 + Core + Tests)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build Simnac (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restaurar dependências da solução
+        run: dotnet restore Simnac.sln
+
+      - name: Compilar Simnac.Core (Release)
+        run: dotnet build src/Simnac.Core/Simnac.Core.csproj -c Release --no-restore
+
+      - name: Executar testes unitários (Simnac.Tests)
+        run: dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release --verbosity normal
+
+      - name: Compilar Simnac.App (WinUI 3 Unpackaged x64)
+        run: dotnet build src/Simnac.App/Simnac.App.csproj -c Release -p:Platform=x64 -r win-x64
+
+      - name: Verificar cópia de scripts externos na saída
+        shell: pwsh
+        run: |
+          $scriptDir = "src/Simnac.App/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64/scripts"
+          if (-not (Test-Path "$scriptDir/receita_simples.js")) {
+            $scriptDir = "src/Simnac.App/bin/x64/Release/net8.0-windows10.0.19041.0/scripts"
+          }
+          if (-not (Test-Path "$scriptDir/receita_simples.js") -or -not (Test-Path "$scriptDir/selectors.json")) {
+            Write-Error "Scripts externos do WebView2 não foram copiados para o diretório de saída."
+            exit 1
+          }
+          Write-Host "Scripts externos validados em: $scriptDir"
+
+      - name: Publicar pacote portátil Unpackaged (win-x64)
+        run: >
+          dotnet publish src/Simnac.App/Simnac.App.csproj
+          -c Release
+          -p:Platform=x64
+          -r win-x64
+          --self-contained true
+          -p:WindowsPackageType=None
+          -p:WindowsAppSDKSelfContained=true
+          -o publish/Simnac-win-x64
+
+      - name: Anexar artefato portátil do Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: Simnac-win-x64-unpackaged
+          path: publish/Simnac-win-x64
+          retention-days: 14
