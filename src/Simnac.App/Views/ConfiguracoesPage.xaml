@@ -143,6 +143,30 @@
                                     </ComboBox>
                                 </Grid>
                             </Border>
+
+                            <!-- Atualização Automática do Simnac -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Atualização do Aplicativo (Simnac)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{x:Bind ViewModel.StatusAtualizacaoApp, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{ThemeResource LayerFillColorAltBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind ViewModel.VersaoAtualApp, Mode=OneWay}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
+                                        </Border>
+                                    </Grid>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.ProgressoAtualizacaoApp, Mode=OneWay}" IsIndeterminate="{x:Bind ViewModel.EmAtualizacaoApp, Mode=OneWay}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Content="Verificar Atualizações" Command="{x:Bind ViewModel.VerificarAtualizacaoAppCommand}" />
+                                        <Button
+                                            Content="Baixar e Atualizar Agora"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            IsEnabled="{x:Bind ViewModel.PossuiAtualizacaoAppDisponivel, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.BaixarEAplicarAtualizacaoAppCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </PivotItem>
@@ -240,6 +264,20 @@
                                         Text="{x:Bind ViewModel.CaminhoBaseSimples, Mode=TwoWay}" />
                                     <Button Grid.Column="1" Content="Procurar" Command="{x:Bind ViewModel.SelecionarBasePadraoCommand}" VerticalAlignment="Bottom" />
                                 </Grid>
+                            </Border>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="6">
+                                    <TextBox
+                                        Header="Origem das atualizações automáticas do Simnac (GitHub Releases ou pasta de rede \\servidor\...)"
+                                        FontFamily="Consolas"
+                                        Text="{x:Bind ViewModel.OrigemAtualizacaoApp, Mode=TwoWay}" />
+                                    <TextBlock
+                                        Text="Use a URL do GitHub Releases (padrão) ou informe uma pasta compartilhada interna da empresa para atualizar sem depender da internet."
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
                             </Border>
 
                             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">

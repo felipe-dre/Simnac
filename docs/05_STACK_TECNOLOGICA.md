@@ -114,7 +114,13 @@
 | Tecnologia | Versão | Escopo |
 | :--- | :--- | :--- |
 | **GitHub Actions (`windows-latest`)** | `actions/checkout@v4`, `actions/setup-dotnet@v4`, `actions/upload-artifact@v4` | `.github/workflows/build-windows.yml` |
-| **PowerShell (`pwsh`)** | Nativo Windows / GitHub Runner | `scripts/publish-windows-x64.ps1` e CI |
+| **PowerShell (`pwsh`)** | Nativo Windows / GitHub Runner | `scripts/publish-windows-x64.ps1`, `scripts/build-installer-velopack.ps1` e CI |
+| **Velopack (SDK + CLI `vpk`)** | `1.2.161` | `Simnac.App`, `scripts/build-installer-velopack.ps1`, CI |
+
+#### Velopack (`1.2.161`)
+- **O que é:** Framework moderno de empacotamento, instalação por usuário (sem exigir admin) e atualização automática para aplicativos desktop `.NET`.
+- **Como funciona:** `VelopackApp.Build().Run()` em `Program.cs` gerencia os ciclos de instalação/atalhos, enquanto `UpdateManager` verifica feeds (`GithubSource` ou `SimpleFileSource` em pasta de rede) e aplica atualizações preservando o perfil do usuário. A CLI `vpk pack` gera `Simnac-win-Setup.exe`, pacotes `.nupkg` e `releases.win.json`.
+- **Como é utilizado no Simnac:** Permite distribuir um único instalador `Simnac-win-Setup.exe` para o time contábil sem privilégios administrativos e atualizar o aplicativo com um clique via GitHub Releases ou pasta compartilhada da empresa.
 
 #### GitHub Actions (`build-windows.yml`)
 - **O que é:** Pipeline de integração contínua executado na nuvem em máquinas Windows (`windows-latest`).

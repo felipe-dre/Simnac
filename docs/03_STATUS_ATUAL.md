@@ -7,17 +7,23 @@
 
 ## Fase Atual
 
-**Fase 6 (Experiência Contábil Intuitiva, Extração `+ Mais informações`, Configurações em Abas e Relatórios Personalizáveis) concluída** → Pronto para validação ao vivo no Windows Pessoal e empacotamento portátil (Etapa E).
+**Fase 7 (Instalador Profissional Velopack com Auto-Update + Guia Windows Corporativo) concluída** → `Simnac-win-Setup.exe` validado localmente e integrado ao CI.
 
 ---
 
 ## Em Andamento
 
-- Validação final ao vivo e publicação portátil (`docs/07_GUIA_CONTINUIDADE_WINDOWS.md`).
+- Distribuição inicial do `Simnac-win-Setup.exe` para validação no time contábil.
 
 ---
 
 ## Concluído (Recente)
+
+- [x] **[Felipe S] (2026-12-13) — Fase 7 (Instalador Velopack com Auto-Update e Guia Windows Corporativo):**
+  - Integrado `Velopack` (`1.2.161`) em `Simnac.App` com ponto de entrada explícito `Program.cs` (`DISABLE_XAML_GENERATED_MAIN` + `VelopackApp.Build().Run()`), `AppUpdateService.cs` (suporte a GitHub Releases e pasta de rede corporativa `\\servidor\...`) e card **Atualização do Aplicativo** em `ConfiguracoesPage.xaml`.
+  - Criado `scripts/build-installer-velopack.ps1` (com parâmetro opcional `-SignParams` para assinatura corporativa) e etapa de geração do artefato `Simnac-win-x64-installer` no `.github/workflows/build-windows.yml`.
+  - Gerado e validado localmente `publish\releases\Simnac-win-Setup.exe` (atalhos `Desktop` + `StartMenuRoot`, sem exigir admin) com **23/23 testes aprovados**.
+  - Documentado em `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` o guia completo para o Windows Corporativo e TI (SmartScreen, CA interna/GPO e auto-update em pasta de rede).
 
 - [x] **[Felipe S] (2026-12-13) — `nuget.config` na raiz do repositório:** adicionada fonte explícita `nuget.org` (`v3`) para garantir `dotnet restore` automático em máquinas com `.NET 8 SDK` no perfil do usuário (Windows Corporativo sem Visual Studio).
 - [x] **[Felipe S] (2026-12-13) — Fase 6.1 (Barra de Título Dedicada, Notificações Nativas, ETA/Rolagem da Fila e Total da Base Mensal):**

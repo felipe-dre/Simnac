@@ -66,6 +66,7 @@ Armazena scripts externos do motor WebView2 (desacoplados do binário C#) e util
 | `scripts/selectors.json` | URL do portal da Receita, nome do cookie `.AspNetCore.Mvc.CookieTempDataProvider`, seletores CSS de iframe/campo CNPJ/botão/hCaptcha/resultado e marcadores de texto. | Lido em runtime pelo `WebViewScriptLoader.cs` e passado ao JS no WebView2; permite ajustar seletores em campo sem recompilar o `.exe`. |
 | `scripts/receita_simples.js` | Módulo `window.SimnacReceita` com `detectCaptcha`, `fillCnpj` (como string), `submitConsulta`, `hasResultLoaded` e `extractResult`. | Injetado em runtime na página da Receita pelo `ReceitaWebViewService.cs` para automatizar preenchimento e extração DOM. |
 | `scripts/publish-windows-x64.ps1` | Script PowerShell que executa `dotnet restore`, `dotnet test` e `dotnet publish` (`win-x64`, Unpackaged, Self-Contained). | Gera a pasta portátil com `Simnac.App.exe` pronta para rodar no Windows Corporativo sem MSIX. |
+| `scripts/build-installer-velopack.ps1` | Script PowerShell que publica `Simnac.App` (`win-x64`) e executa `vpk pack` (com suporte opcional a `-SignParams`). | Gera `publish\releases\Simnac-win-Setup.exe` e os arquivos de feed para atualização automática via Velopack. |
 
 ---
 
@@ -134,7 +135,8 @@ Camada de apresentação nativa para Windows 10/11 usando `Microsoft.UI.Xaml`, p
 | :--- | :--- | :--- |
 | `src/Simnac.App/Simnac.App.csproj` | Configuração `WinExe` (`net8.0-windows10.0.19041.0`), `UseWinUI`, `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, pacotes NuGet e cópia automática de `scripts/`. | Define o build portátil Unpackaged do aplicativo Windows. |
 | `src/Simnac.App/app.manifest` | Manifesto de compatibilidade Windows 10/11 e DPI awareness `PerMonitorV2`. | Garante renderização nítida em monitores de alta densidade (HiDPI). |
-| `src/Simnac.App/App.xaml` e `App.xaml.cs` | Recursos globais `XamlControlsResources` e inicialização da `MainWindow`. | Ponto de entrada do processo WinUI 3. |
+| `src/Simnac.App/App.xaml` e `App.xaml.cs` | Recursos globais `XamlControlsResources` e inicialização da `MainWindow`. | Ponto de entrada da aplicação WinUI 3. |
+| `src/Simnac.App/Program.cs` | Ponto de entrada explícito (`DISABLE_XAML_GENERATED_MAIN`) executando `VelopackApp.Build().Run()` antes do WinUI 3. | Habilita hooks de instalação, criação de atalhos e reinício automático após atualizações Velopack. |
 | `src/Simnac.App/MainWindow.xaml` e `MainWindow.xaml.cs` | Janela principal com `MicaBackdrop`, `NavigationView` (5 seções) e gerenciamento de tema Claro/Escuro. | Shell de navegação do aplicativo desktop. |
 | `src/Simnac.App/Assets/` | Contém `simnac.ico` (ícone multi-resolução do `.exe`/janela), `simnac-icon.png` (ícone do cabeçalho), `simnac-logo.svg` e `.gitkeep`. | Centraliza ícones e recursos visuais da aplicação WinUI 3. |
 
@@ -149,6 +151,7 @@ Serviços de infraestrutura exclusivos da camada desktop Windows.
 | `WebViewScriptLoader.cs` | Constante do cookie HTTP 431 e leitura assíncrona de `scripts/receita_simples.js` e `scripts/selectors.json`. | Carrega em runtime os scripts desacoplados para o WebView2. |
 | `ReceitaWebViewService.cs` | Orquestrador da Camada 3 sobre `WebView2`: limpeza do cookie `.AspNetCore.Mvc.CookieTempDataProvider`, jitter, expansão de `+ Mais informações`, cálculo de ETA, detecção/pausa/retomada de hCaptcha (`MessageBeep` + Toast) e gravação no SQLite. | Executa a fila residual de CNPJs no portal oficial da Receita Federal em Modo Copiloto. |
 | `WindowsNotificationService.cs` | Serviço de notificações nativas Toast (`AppNotificationManager`, compatível com Unpackaged) e destaque na barra de tarefas (`FlashWindowEx`). | Notifica o operador quando a fila termina ou quando a Receita solicita verificação humana (captcha). |
+| `AppUpdateService.cs` | Wrapper sobre `Velopack.UpdateManager` suportando `GithubSource`, HTTP e pasta de rede corporativa (`SimpleFileSource`). | Verifica, baixa e aplica atualizações automáticas do Simnac preservando os dados do usuário. |
 
 ### `src/Simnac.App/ViewModels/`
 ViewModels baseados em `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).

@@ -13,43 +13,40 @@
 
 ---
 
-## Plano Ativo — Fase 6.1: Barra de Título Dedicada, Notificações Nativas, ETA/Rolagem da Fila e Total da Base Mensal
+## Plano Ativo — Fase 7: Instalador Profissional com Auto-Update (Velopack) e Guia de Implantação Corporativa
 
 **Autor:** [Felipe S] — 2026-12-13
 
 ### Escopo
-1. **Barra de Título Dedicada (`MainWindow.xaml` / `.cs`):**
-   - Reservar faixa superior dedicada de `32px` (`AppTitleBar` + `SetTitleBar`) acima do `NavigationView`, impedindo que qualquer `ScrollViewer` encoste no botão `X` de fechar.
-   - Sincronizar as cores dos botões de janela (`– □ X`) com os temas Claro e Escuro.
-2. **Notificações Nativas do Windows (`Services/WindowsNotificationService.cs`):**
-   - Usar `Microsoft.Windows.AppNotifications.AppNotificationManager` (compatível com Unpackaged) + `FlashWindowEx` na barra de tarefas para notificar o usuário quando:
-     - a fila de consultas na Receita for concluída;
-     - houver solicitação de verificação humana (captcha).
-3. **Estimativa de Tempo (ETA) e Lista Estável Topo-para-Baixo (`MotorWebViewViewModel` / `MotorWebViewPage` / `ReceitaWebViewService`):**
-   - Calcular estimativa inicial de tempo ao selecionar o lote e atualizar dinamicamente o tempo restante durante a execução.
-   - Converter `FilaLiveItem` para `ObservableObject` com atualização **in-place** (sem `Clear()` durante a execução), preservando livremente a posição de rolagem do usuário e mantendo a ordenação topo-para-baixo (`Id ASC`) para visualizar o CNPJ atual e os próximos da fila.
-4. **Quantidade de Empresas da Base Mensal na Visão Geral (`Simnac.Core` + `DashboardPage`):**
-   - Adicionar coluna `total_registros INTEGER NULL` (migração segura) em `base_rfb_versoes` (`SqliteCacheRepository.cs`) e método rápido `ContarRegistrosBaseAsync` em `ITriagemOfflineService` / `DuckDbTriagemOfflineService.cs`.
-   - Exibir na **Visão Geral** o total de empresas presentes na Base Mensal da Receita (`Simples.zip`) separadamente de **Empresas Consultadas (Sua Base)**.
+1. **Integração Velopack (`Simnac.App`):**
+   - Adicionar pacote NuGet `Velopack` (`1.2.161`), `<Version>1.0.0</Version>` e `<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>` em `src/Simnac.App/Simnac.App.csproj`.
+   - Criar `src/Simnac.App/Program.cs` com `VelopackApp.Build().Run()` antes da inicialização do WinUI 3 (`ComWrappersSupport` + `Application.Start`).
+   - Criar `src/Simnac.App/Services/AppUpdateService.cs` suportando **GitHub Releases** (`GithubSource`), **URL HTTP** ou **pasta compartilhada na rede corporativa** (`SimpleFileSource`), com configuração em `AppUserSettings.OrigemAtualizacaoApp`.
+   - Adicionar card **"Atualização do Aplicativo (Simnac)"** em `ConfiguracoesPage.xaml` (aba *Geral e Base Mensal*) com versão atual, verificação de atualizações, barra de progresso e botão **Baixar e Atualizar Agora**, além do campo de origem customizada (GitHub ou pasta de rede `\\servidor\...`) na aba *Avançado*.
+2. **Empacotamento do Instalador (`scripts/build-installer-velopack.ps1` + CI):**
+   - Criar `scripts/build-installer-velopack.ps1` para publicar `Simnac.App` (`win-x64` self-contained unpackaged) e empacotar via `vpk pack` gerando `Simnac-win-Setup.exe` (com ícone oficial `simnac.ico`, instalação por usuário sem admin, atalhos na Área de Trabalho e Menu Iniciar, e gancho opcional para assinatura digital `-SignParams`).
+   - Atualizar `.github/workflows/build-windows.yml` para gerar e anexar o artefato `Simnac-win-x64-installer` (`Simnac-win-Setup.exe` + feed Velopack).
+3. **Documentação e Guia do Windows Corporativo (`docs/`):**
+   - Adicionar seção completa em `docs/07_GUIA_CONTINUIDADE_WINDOWS.md` detalhando o que o **Windows Corporativo / TI** precisa fazer (SmartScreen na 1ª execução, assinatura gratuita interna via CA corporativa/GPO, distribuição de updates via pasta de rede ou GitHub Releases).
+   - Atualizar `docs/03_STATUS_ATUAL.md`, `docs/05_STACK_TECNOLOGICA.md`, `docs/06_ESTRUTURA_E_ARQUIVOS.md` e `docs/04_DECISOES_TECNICAS.md` (`ADR-007`).
 
 ### Arquivos Impactados
-- `src/Simnac.Core/Models/BaseReceitaModels.cs`
-- `src/Simnac.Core/Interfaces/ITriagemOfflineService.cs`, `ICacheRepository.cs`
-- `src/Simnac.Core/Data/DuckDbTriagemOfflineService.cs`, `SqliteCacheRepository.cs`
-- `src/Simnac.App/Services/WindowsNotificationService.cs` (novo), `AppServices.cs`, `ReceitaWebViewService.cs`
-- `src/Simnac.App/MainWindow.xaml` / `.cs`
-- `src/Simnac.App/ViewModels/MotorWebViewViewModel.cs`, `DashboardViewModel.cs`
-- `src/Simnac.App/Views/MotorWebViewPage.xaml` / `.cs`, `DashboardPage.xaml`
-- `tests/Simnac.Tests/DuckDbTriagemOfflineServiceTests.cs`
+- `src/Simnac.App/Simnac.App.csproj`
+- `src/Simnac.App/Program.cs` (novo)
+- `src/Simnac.App/Services/AppUpdateService.cs` (novo), `AppSettingsService.cs`, `AppServices.cs`
+- `src/Simnac.App/ViewModels/ConfiguracoesViewModel.cs`, `src/Simnac.App/Views/ConfiguracoesPage.xaml`
+- `scripts/build-installer-velopack.ps1` (novo)
+- `.github/workflows/build-windows.yml`
+- `docs/03_STATUS_ATUAL.md`, `docs/04_DECISOES_TECNICAS.md`, `docs/05_STACK_TECNOLOGICA.md`, `docs/06_ESTRUTURA_E_ARQUIVOS.md`, `docs/07_GUIA_CONTINUIDADE_WINDOWS.md`
 
 ### Critérios de Aceite
-- `dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release` passando 100%.
+- `dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release` passando 100% (23/23).
 - `dotnet build src/Simnac.App/Simnac.App.csproj -c Release -p:Platform=x64 -r win-x64` com 0 erros e 0 avisos.
-- Scrollbar nunca sobrepõe o botão `X`; lista da fila rola livremente sem voltar ao topo; ETA visível; notificações nativas integradas; total da base mensal exibido na Visão Geral.
+- `scripts/build-installer-velopack.ps1` gerando `publish\releases\Simnac-win-Setup.exe` com sucesso localmente.
 
 ---
 
-## Próximo Ciclo — Validação ao Vivo no Windows
+## Próximo Ciclo — Distribuição para o Time Contábil
 
 **Responsável previsto:** [Felipe S] / [Felipe Santos]
 

@@ -89,7 +89,45 @@ Alvo oficial: `http://www8.receita.fazenda.gov.br/SimplesNacional/aplicacoes.asp
 
 ---
 
-## 4. Sincronização de Volta ao Repositório
+## 4. Implantação no Windows Corporativo e Recomendações para TI
+
+Este roteiro cobre tanto a **instalação para o time contábil** quanto os ajustes opcionais com o **TI da empresa** para eliminar avisos de segurança e habilitar atualizações automáticas internas.
+
+### 4.1. Instalação para cada pessoa do time (sem senha de administrador)
+1. Entregar o arquivo único **`Simnac-win-Setup.exe`** (gerado em `publish\releases\` via `scripts\build-installer-velopack.ps1` ou baixado do artefato `Simnac-win-x64-installer` no GitHub Actions).
+2. Ao executar pela primeira vez, caso o Windows Defender SmartScreen exiba a tela azul *"O Windows protegeu o computador"*:
+   - Clicar em **Mais informações** → **Executar assim mesmo**.
+   - Esse aviso ocorre apenas na 1ª execução enquanto o executável não possuir certificado digital de assinatura de código.
+3. O instalador instala automaticamente no perfil do usuário (`%LOCALAPPDATA%\Simnac`), sem exigir privilégios de administrador, e cria os atalhos na **Área de Trabalho** e no **Menu Iniciar** com o ícone oficial.
+4. Os dados do usuário (`simnac.db`, `settings.json`, logs e `base_rfb\Simples.zip`) ficam isolados em `%LOCALAPPDATA%\Simnac\` e são preservados intactos em futuras atualizações.
+
+### 4.2. O que o TI Corporativo pode fazer (gratuito, sem comprar certificado)
+Para remover completamente o aviso do Windows SmartScreen em todas as máquinas da empresa e evitar bloqueios de antivírus/EDR:
+1. **Opção A — Certificado Interno da CA da Empresa (Active Directory / AD CS):**
+   - Solicitar ao TI um certificado interno de *Code Signing* (`.pfx`) emitido pela Autoridade Certificadora da empresa (custo zero, já confiado por todos os PCs do domínio).
+   - Assinar automaticamente durante a geração do instalador passando `-SignParams` ao script:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\scripts\build-installer-velopack.ps1 -Version 1.0.1 -SignParams '/f "C:\caminho\certificado.pfx" /p "SENHA" /tr http://timestamp.digicert.com /td sha256 /fd sha256'
+     ```
+2. **Opção B — Liberação via GPO / Intune / Microsoft Defender:**
+   - Caso não use certificado interno, o TI pode liberar o hash/assinatura autoassinada do `Simnac-win-Setup.exe` e a pasta `%LOCALAPPDATA%\Simnac` na política do Defender/Intune.
+
+### 4.3. Como configurar Atualizações Automáticas para o Time (Velopack)
+O Simnac suporta **2 modos de atualização automática** (configuráveis em **Configurações → Avançado → Origem das atualizações automáticas**):
+- **Pasta Compartilhada na Rede da Empresa (recomendado quando o repositório GitHub é privado ou há proxy corporativo):**
+  1. Criar uma pasta na rede com permissão de leitura para o time (ex.: `\\servidor\fiscal\Simnac\releases`).
+  2. Configurar esse caminho em **Configurações → Avançado → Origem das atualizações automáticas**.
+  3. A cada nova versão (ex.: `1.0.1`), rodar `scripts\build-installer-velopack.ps1 -Version 1.0.1` e copiar todo o conteúdo de `publish\releases\` (`releases.win.json`, `.nupkg`, `Simnac-win-Setup.exe`) para a pasta da rede.
+  4. No Simnac, basta cada pessoa clicar em **Configurações → Verificar Atualizações → Baixar e Atualizar Agora**.
+- **GitHub Releases (padrão quando o repositório de releases é público):**
+  - Manter a URL padrão `https://github.com/felipe-dre/Simnac` e anexar os arquivos de `publish\releases\` em uma Release no GitHub.
+
+### 4.4. Desenvolvimento contínuo no PC Corporativo
+- O repositório inclui `nuget.config` na raiz apontando para `https://api.nuget.org/v3/index.json`, garantindo `dotnet restore Simnac.sln` automático mesmo quando o `.NET 8 SDK` é instalado apenas no perfil do usuário (sem Visual Studio).
+
+---
+
+## 5. Sincronização de Volta ao Repositório
 
 Ao finalizar cada bloco de validação/ajustes no Windows:
 1. Atualizar `docs/03_STATUS_ATUAL.md` (assinando `[Felipe S]` ou `[Felipe Santos]` + data `AAAA-MM-DD`).

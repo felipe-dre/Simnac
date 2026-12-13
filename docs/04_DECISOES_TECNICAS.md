@@ -56,3 +56,12 @@
 - **Contexto:** Baixar manualmente ~310 MB todos os meses no portal de Dados Abertos da Receita Federal gera atrito operacional, além de o servidor oficial sofrer instabilidades periódicas (HTTP 5xx/403 e timeouts).
 - **Decisão:** Implementar `BaseReceitaUpdaterService` em `Simnac.Core` com descoberta dinâmica de pastas (`AAAA-MM/` na Receita Federal e fallback automático `AAAA-MM-DD/` no Mirror Casa dos Dados), streaming com buffer de 80 KB para `.part`, validação ZIP antes do rename atômico e persistência da competência canônica (`AAAA-MM`) na tabela SQLite `base_rfb_versoes`.
 - **Consequências:** Atualização com um clique na interface WinUI 3, baixo consumo de RAM, proteção contra arquivos corrompidos e eliminação de downloads duplicados quando a base já está atualizada.
+
+---
+
+## ADR-007: Instalador por Usuário com Auto-Update via Velopack
+- **Data:** 2026-12-13 — [Felipe S]
+- **Status:** Aceita
+- **Contexto:** Distribuir uma pasta `.zip` com dezenas de DLLs exige passos manuais difíceis para usuários de contabilidade, além de dificultar a entrega de correções de seletores ou novas funcionalidades. Por outro lado, máquinas corporativas bloqueiam instaladores que exigem privilégios de administrador ou certificados MSIX.
+- **Decisão:** Adotar **Velopack** (`1.2.161`) sobre o build WinUI 3 Unpackaged Self-Contained (`win-x64`), gerando `Simnac-win-Setup.exe` com instalação por usuário (`%LOCALAPPDATA%`), criação automática de atalhos (`Desktop` e `StartMenuRoot`) e `AppUpdateService` compatível tanto com GitHub Releases quanto com pasta compartilhada na rede interna (`SimpleFileSource`).
+- **Consequências:** Instalação em um clique sem senha de TI e atualizações transparentes preservando os dados do usuário em `%LOCALAPPDATA%\Simnac\`. Mantém gancho `-SignParams` pronto para futura assinatura com certificado interno da empresa ou Trusted Signing.

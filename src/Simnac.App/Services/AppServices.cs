@@ -19,6 +19,7 @@ public static class AppServices
     public static FilePickerService FilePicker { get; } = new();
     public static WebViewScriptLoader ScriptLoader { get; } = new();
     public static WindowsNotificationService Notifications { get; } = new();
+    public static AppUpdateService AppUpdater { get; } = new();
 
     public static ILoteImporter LoteImporter { get; } = new LoteImporterService();
     public static ITriagemOfflineService TriagemOffline { get; } = new DuckDbTriagemOfflineService();

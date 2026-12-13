@@ -143,3 +143,14 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 - Captura automática de `+ Mais informações` (`expandMoreInfo` / `hasMoreInfoLoaded`), correção do parser IBS/CBS com base no HTML real da Receita e persistência retrocompatível em `detalhes_json` no SQLite.
 - Exportação configurável por colunas (`ExportacaoColunasConfig`) tanto para lotes quanto para base filtrada/completa em **Empresas Consultadas**.
 - Redesign contábil sem jargões técnicos, Configurações centralizada em 3 abas (`Pivot`) e nova tela didática `AjudaPage.xaml`.
+
+---
+
+## Fase 6.1 — Barra de Título Dedicada, Notificações Nativas, ETA/Rolagem da Fila e Total da Base Mensal (Concluída em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Barra de título dedicada de `32px` em `MainWindow.xaml` com cores de botões sincronizadas Claro/Escuro.
+- `WindowsNotificationService.cs` (Toast nativo + `FlashWindowEx`) para conclusão de lote e solicitação de captcha.
+- Estimativa de tempo (ETA) e atualização *in-place* da fila (`FilaLiveItem`) sem resetar a rolagem, além da contagem rápida em streaming da Base Mensal da Receita (`base_rfb_versoes.total_registros`) exibida na Visão Geral.

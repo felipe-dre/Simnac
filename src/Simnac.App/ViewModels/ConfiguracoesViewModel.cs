@@ -5,6 +5,7 @@ using Simnac.App.Services;
 using Simnac.Core.Data;
 using Simnac.Core.Models;
 using Simnac.Core.Services;
+using Velopack;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Simnac.App.ViewModels;
@@ -18,6 +19,7 @@ public partial class ConfiguracoesViewModel : ObservableObject
 {
     private static readonly string[] Temas = { "Default", "Light", "Dark" };
     private CancellationTokenSource? _downloadBaseCts;
+    private UpdateInfo? _atualizacaoAppPendente;
 
     [ObservableProperty]
     private string _caminhoBaseSimples = AppServices.Settings.Atual.CaminhoBaseSimples;
@@ -45,6 +47,26 @@ public partial class ConfiguracoesViewModel : ObservableObject
 
     [ObservableProperty]
     private string _mensagemFeedback = string.Empty;
+
+    // --- Atualização Automática do Aplicativo (Velopack) ---
+
+    [ObservableProperty]
+    private string _versaoAtualApp = AppServices.AppUpdater.ObterVersaoAtualTexto();
+
+    [ObservableProperty]
+    private string _statusAtualizacaoApp = "Clique em 'Verificar Atualizações' para checar se há nova versão do Simnac.";
+
+    [ObservableProperty]
+    private string _origemAtualizacaoApp = AppServices.Settings.Atual.OrigemAtualizacaoApp;
+
+    [ObservableProperty]
+    private bool _emAtualizacaoApp;
+
+    [ObservableProperty]
+    private bool _possuiAtualizacaoAppDisponivel;
+
+    [ObservableProperty]
+    private double _progressoAtualizacaoApp;
 
     // --- Gerenciamento da Base Mensal da Receita (Simples.zip) ---
 
@@ -331,6 +353,70 @@ public partial class ConfiguracoesViewModel : ObservableObject
     private void CopiarCaminhoLogs() => CopiarParaAreaTransferencia(CaminhoPastaLogs);
 
     [RelayCommand]
+    private async Task VerificarAtualizacaoAppAsync()
+    {
+        if (EmAtualizacaoApp)
+        {
+            return;
+        }
+
+        EmAtualizacaoApp = true;
+        PossuiAtualizacaoAppDisponivel = false;
+        _atualizacaoAppPendente = null;
+        StatusAtualizacaoApp = "Verificando se há uma nova versão do Simnac...";
+
+        try
+        {
+            ResultadoVerificacaoAppUpdate res = await AppServices.AppUpdater.VerificarAtualizacaoAsync(OrigemAtualizacaoApp);
+            StatusAtualizacaoApp = res.Mensagem;
+            PossuiAtualizacaoAppDisponivel = res.Disponivel;
+            _atualizacaoAppPendente = res.Info;
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao verificar atualizações do aplicativo.", ex);
+            StatusAtualizacaoApp = $"Não foi possível verificar atualizações agora: {ex.Message}";
+        }
+        finally
+        {
+            EmAtualizacaoApp = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BaixarEAplicarAtualizacaoAppAsync()
+    {
+        if (EmAtualizacaoApp || _atualizacaoAppPendente is null)
+        {
+            return;
+        }
+
+        EmAtualizacaoApp = true;
+        ProgressoAtualizacaoApp = 0;
+        StatusAtualizacaoApp = "Baixando nova versão do Simnac...";
+
+        try
+        {
+            var progresso = new Progress<int>(pct =>
+            {
+                ProgressoAtualizacaoApp = pct;
+                StatusAtualizacaoApp = $"Baixando nova versão do Simnac ({pct}%)...";
+            });
+
+            await AppServices.AppUpdater.BaixarEAplicarAsync(
+                _atualizacaoAppPendente,
+                OrigemAtualizacaoApp,
+                pct => ((IProgress<int>)progresso).Report(pct));
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao baixar/aplicar atualização do Simnac.", ex);
+            StatusAtualizacaoApp = $"Falha ao atualizar o aplicativo: {ex.Message}";
+            EmAtualizacaoApp = false;
+        }
+    }
+
+    [RelayCommand]
     private void Salvar()
     {
         int min = Math.Max(1, (int)Math.Round(PausaMinimaSegundos));
@@ -354,6 +440,9 @@ public partial class ConfiguracoesViewModel : ObservableObject
             LimparCookieHttp431 = LimparCookieHttp431,
             AlertaSonoroCaptcha = AlertaSonoroCaptcha,
             TemaAplicacao = tema,
+            OrigemAtualizacaoApp = string.IsNullOrWhiteSpace(OrigemAtualizacaoApp)
+                ? AppUpdateService.UrlPadraoGitHub
+                : OrigemAtualizacaoApp.Trim(),
             ColunasExportacao = MontarColunasConfig()
         };
 

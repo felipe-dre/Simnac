@@ -63,3 +63,26 @@ jobs:
           name: Simnac-win-x64-unpackaged
           path: publish/Simnac-win-x64
           retention-days: 14
+
+      - name: Instalar CLI Velopack (vpk) e gerar instalador Setup.exe
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          vpk pack `
+            --packId Simnac `
+            --packTitle "Simnac" `
+            --packAuthors "Felipe S" `
+            --packVersion 1.0.0 `
+            --packDir publish/Simnac-win-x64 `
+            --mainExe Simnac.App.exe `
+            --icon src/Simnac.App/Assets/simnac.ico `
+            --outputDir publish/releases `
+            --runtime win-x64
+
+      - name: Anexar instalador Velopack (Simnac-win-Setup.exe + feed auto-update)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Simnac-win-x64-installer
+          path: publish/releases
+          retention-days: 14
