@@ -13,48 +13,20 @@
 
 ---
 
-## Plano Ativo — Fase 8: Sincronização Compartilhada de Equipe (SharePoint / OneDrive)
+## Plano Ativo — Fase 8.1: Hardening Pragmático de Segurança Corporativa
 
 **Autor:** [Felipe S] — 2026-12-13
 
 ### Escopo
-1. **Camada Core (`Simnac.Core`, `net8.0` multiplataforma):**
-   - Novo contrato `Interfaces/ITeamSyncService.cs` e modelos em `Models/TeamSyncModels.cs`.
-   - Extensão de `ICacheRepository` / `SqliteCacheRepository.cs`:
-     - Tabela `sync_arquivos_importados` (registra arquivos `.jsonl` já importados para evitar releitura desnecessária).
-     - Método `MesclarCacheMaisRecenteAsync` aplicando regra **Last-Write-Wins** (`excluded.ultima_verificacao_utc >= empresas_cache.ultima_verificacao_utc`) para garantir que um arquivo mais antigo nunca sobrescreva uma consulta mais recente.
-   - Novo serviço `Services/TeamSyncService.cs`:
-     - Cria/valida a estrutura pronta para SharePoint (`base_mensal\`, `consultas\`, `consolidado\`, `atualizacoes\` + `LEIA-ME.txt`).
-     - **Publicação imutável (`consultas\`):** grava deltas `AAAA-MM-DD_HHmmss_<USUARIO>_<HASH6>.jsonl` via `.tmp` + rename atômico (nenhum PC sobrescreve arquivo de outro PC).
-     - **Importação incremental (`SincronizarEntradaAsync`):** importa `consolidado\*.jsonl` e `consultas\*.jsonl` ainda não processados no SQLite local.
-     - **Consolidação frequente segura (`ConsolidarSeNecessarioAsync`):** executada na abertura do app e ao concluir lotes; agrupa arquivos de `consultas\` (com margem de segurança para arquivos recém-sincronizados pelo OneDrive) em um novo snapshot imutável `consolidado\consolidado_AAAA-MM-DD_HHmmss_<HASH6>.jsonl` e remove os deltas absorvidos.
-2. **Testes Unitários (`Simnac.Tests`):**
-   - `tests/Simnac.Tests/TeamSyncServiceTests.cs` validando criação da estrutura, publicação imutável, regra *Last-Write-Wins* (incluindo `+ Mais informações`) e consolidação frequente.
-3. **Camada Desktop (`Simnac.App`, WinUI 3):**
-   - Suporte a `FolderPicker` (`InitializeWithWindow`) em `FilePickerService.cs`.
-   - Novos campos em `AppUserSettings`: `PastaCompartilhadaEquipe` e `ConfiguracaoInicialConcluida`.
-   - Assistente de 1ª abertura (`MainWindow.xaml.cs`) convidando o usuário a apontar a pasta do SharePoint sincronizada (ou seguir em modo individual) e sincronizando automaticamente ao abrir o app.
-   - Sincronização automática antes de analisar planilhas (`Orquestrador` / `TriagemViewModel`), publicação + consolidação automática ao concluir/pausar consultas na Receita (`ReceitaWebViewService`) e detecção automática de `base_mensal\Simples.zip` e `atualizacoes\`.
-   - Card **Pasta Compartilhada da Equipe (SharePoint / OneDrive)** em `ConfiguracoesPage.xaml` (selecionar pasta, sincronizar/consolidar agora e botão **Criar Estrutura Pronta para SharePoint**).
-4. **Script e Documentação Completa:**
-   - `scripts/criar-estrutura-sharepoint.ps1` para gerar a pasta `BaseSimnac` pronta para arrastar ao SharePoint no Windows Corporativo.
-   - `docs/08_SINCRONIZACAO_SHAREPOINT.md` detalhando toda a arquitetura, regras de consolidação sem conflito e passo a passo completo para o Windows Corporativo.
-
-### Arquivos Impactados
-- `src/Simnac.Core/Models/TeamSyncModels.cs` (novo)
-- `src/Simnac.Core/Interfaces/ITeamSyncService.cs` (novo), `ICacheRepository.cs`
-- `src/Simnac.Core/Data/SqliteCacheRepository.cs`
-- `src/Simnac.Core/Services/TeamSyncService.cs` (novo)
-- `tests/Simnac.Tests/TeamSyncServiceTests.cs` (novo)
-- `src/Simnac.App/Services/FilePickerService.cs`, `AppSettingsService.cs`, `AppServices.cs`, `ReceitaWebViewService.cs`
-- `src/Simnac.App/MainWindow.xaml.cs`, `ViewModels/ConfiguracoesViewModel.cs`, `ViewModels/TriagemViewModel.cs`, `Views/ConfiguracoesPage.xaml`
-- `scripts/criar-estrutura-sharepoint.ps1` (novo)
-- `docs/08_SINCRONIZACAO_SHAREPOINT.md` (novo), `docs/03_STATUS_ATUAL.md`, `docs/04_DECISOES_TECNICAS.md`, `docs/06_ESTRUTURA_E_ARQUIVOS.md`
+1. Atualizar `SQLitePCLRaw.bundle_e_sqlite3` para `2.1.14` em `src/Simnac.Core/Simnac.Core.csproj` eliminando a vulnerabilidade `GHSA-2m69-gcr7-jv3q` apontada em `dotnet list package --vulnerable`.
+2. Neutralizar *Formula Injection* (`=`, `+`, `-`, `@`) na exportação CSV/Excel em `src/Simnac.Core/Services/ExportadorResultadosService.cs` + teste unitário.
+3. Restringir navegação no `WebView2` (`NavigationStarting`) em `src/Simnac.App/Services/ReceitaWebViewService.cs` aos domínios `*.receita.fazenda.gov.br` e `*.hcaptcha.com` e validar `selectors.json` antes de injetar.
+4. Validar e normalizar `CnpjCompleto` ao importar arquivos `.jsonl` da pasta compartilhada em `src/Simnac.Core/Services/TeamSyncService.cs`.
+5. Adicionar `permissions: contents: read` no workflow `.github/workflows/build-windows.yml`.
 
 ### Critérios de Aceite
-- `dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release` passando 100%.
-- `dotnet build src/Simnac.App/Simnac.App.csproj -c Release -p:Platform=x64 -r win-x64` com 0 erros e 0 avisos.
-- Documentação `docs/08_SINCRONIZACAO_SHAREPOINT.md` e script `scripts/criar-estrutura-sharepoint.ps1` prontos para uso no Windows Corporativo.
+- `dotnet list Simnac.sln package --vulnerable --include-transitive` com **0 vulnerabilidades**.
+- `dotnet test` (100% aprovado) e `dotnet build Simnac.App` com 0 erros e 0 avisos.
 
 ---
 

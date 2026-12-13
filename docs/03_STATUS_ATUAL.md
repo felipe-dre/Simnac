@@ -19,6 +19,10 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-13) — Fase 8.1 (Hardening Pragmático de Segurança Corporativa):**
+  - Atualizado `SQLitePCLRaw.bundle_e_sqlite3` para `2.1.14` em `Simnac.Core.csproj`, zerando vulnerabilidades conhecidas (`GHSA-2m69-gcr7-jv3q` resolvida; `0 CVEs` nos 3 projetos).
+  - Adicionada neutralização de *Formula Injection* (`=`, `+`, `-`, `@`) em `ExportadorResultadosService.cs` (CSV e Excel) com teste unitário dedicado (**27/27 testes aprovados**).
+  - Adicionada restrição de domínios no `WebView2` (`*.receita.fazenda.gov.br` e `*.hcaptcha.com`) + validação prévia de `selectors.json` em `ReceitaWebViewService.cs`, validação de formato de CNPJ na leitura de `.jsonl` em `TeamSyncService.cs` e `permissions: contents: read` em `.github/workflows/build-windows.yml`.
 - [x] **[Felipe S] (2026-12-13) — Fase 8 (Sincronização Compartilhada SharePoint / OneDrive + Consolidação Frequente):**
   - Criados `TeamSyncModels.cs`, `ITeamSyncService.cs` e `TeamSyncService.cs` com arquitetura *Append-Only* (`consultas\`), snapshots imutáveis frequentes (`consolidado\`, margem de 2 min contra delay do OneDrive) e regra *Last-Write-Wins* em `SqliteCacheRepository.cs` (`MesclarCacheMaisRecenteAsync` + tabela `sync_arquivos_importados`).
   - Integrados `FolderPicker`, assistente de 1ª abertura (`MainWindow.xaml.cs`), sincronização automática na abertura do app e antes de analisar planilhas, publicação/consolidação automática ao finalizar ou pausar consultas e card de gerenciamento + botão **Criar Estrutura Pronta para SharePoint** em `ConfiguracoesPage.xaml`.

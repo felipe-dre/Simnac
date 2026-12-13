@@ -54,7 +54,7 @@
 | Tecnologia | Versão | Projeto / Escopo |
 | :--- | :--- | :--- |
 | **DuckDB.NET.Data.Full** | `1.5.6.1` | `Simnac.Core` |
-| **Microsoft.Data.Sqlite** | `8.0.11` | `Simnac.Core` |
+| **Microsoft.Data.Sqlite** | `8.0.11` (+ `SQLitePCLRaw.bundle_e_sqlite3` `2.1.14`) | `Simnac.Core` |
 | **ClosedXML** | `0.104.2` | `Simnac.Core` |
 
 #### DuckDB.NET.Data.Full (`1.5.6.1`)

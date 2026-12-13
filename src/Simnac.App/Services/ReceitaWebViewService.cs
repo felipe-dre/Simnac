@@ -66,7 +66,13 @@ public sealed class ReceitaWebViewService
 
         string scriptReceitaJs = await _scriptLoader.LerScriptReceitaAsync(cancellationToken);
         string selectorsJson = await _scriptLoader.LerSeletoresJsonAsync(cancellationToken);
+        // Valida que selectors.json é um JSON bem-formado antes de injetá-lo no contexto JS do WebView2.
+        using (JsonDocument.Parse(selectorsJson)) { }
         string portalUrl = ExtrairPortalUrl(selectorsJson);
+
+        // Restringe navegações acidentais dentro do WebView2 aos domínios oficiais da Receita Federal e hCaptcha.
+        core.NavigationStarting -= OnNavigationStartingRestrita;
+        core.NavigationStarting += OnNavigationStartingRestrita;
 
         IReadOnlyList<ItemFilaConsulta> pendentes =
             await _cacheRepository.ListarItensFilaPorLoteAsync(loteId, StatusItemFila.Pendente, cancellationToken);
@@ -284,6 +290,28 @@ public sealed class ReceitaWebViewService
             processados, total, "—",
             $"Consultas concluídas! {processados:N0} de {total:N0} empresa(s) verificada(s). Sua planilha já pode ser exportada.", false,
             TempoRestanteEstimado: TimeSpan.Zero));
+    }
+
+    private static void OnNavigationStartingRestrita(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
+    {
+        if (string.IsNullOrWhiteSpace(args.Uri) || args.Uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (Uri.TryCreate(args.Uri, UriKind.Absolute, out Uri? uri))
+        {
+            string host = uri.Host;
+            bool permitido = host.EndsWith(".receita.fazenda.gov.br", StringComparison.OrdinalIgnoreCase)
+                          || host.Equals("receita.fazenda.gov.br", StringComparison.OrdinalIgnoreCase)
+                          || host.EndsWith(".hcaptcha.com", StringComparison.OrdinalIgnoreCase)
+                          || host.Equals("hcaptcha.com", StringComparison.OrdinalIgnoreCase);
+
+            if (!permitido)
+            {
+                args.Cancel = true;
+            }
+        }
     }
 
     private static async Task PublicarEConsolidarEquipeAsync(List<RegistroCacheEmpresa> registros)

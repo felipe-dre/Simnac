@@ -110,6 +110,34 @@ public sealed class ExportadorResultadosServiceTests : IDisposable
         Assert.Equal("Não Existem", ws.Cell(2, 6).GetString());
     }
 
+    [Fact]
+    public async Task ExportarCsv_DeveNeutralizarFormulaInjectionEmCamposExternos()
+    {
+        var itens = new[]
+        {
+            new ItemFilaConsulta(
+                Id: 1,
+                LoteId: 1,
+                CnpjCompleto: "00123456000199",
+                CnpjBasico: "00123456",
+                RazaoSocial: "=HYPERLINK(\"http://malicioso\",\"Clique\")",
+                StatusFila: StatusItemFila.Concluido,
+                StatusSimples: StatusSimplesNacional.OptanteSimples,
+                StatusIbsCbs: StatusRegimeIbsCbs.RecolhimentoNoSimples,
+                Tentativas: 1,
+                MensagemErro: "+TESTE",
+                AtualizadoEmUtc: DateTimeOffset.UtcNow)
+        };
+
+        var exportador = new ExportadorResultadosService();
+        string csvPath = Path.Combine(_tempDir, "seguro.csv");
+        await exportador.ExportarCsvAsync(csvPath, itens);
+
+        string csv = await File.ReadAllTextAsync(csvPath);
+        Assert.Contains("\"'=HYPERLINK", csv);
+        Assert.Contains("\"'+TESTE\"", csv);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

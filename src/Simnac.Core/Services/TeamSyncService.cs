@@ -330,9 +330,17 @@ public sealed partial class TeamSyncService : ITeamSyncService
                 try
                 {
                     RegistroCacheEmpresa? reg = JsonSerializer.Deserialize<RegistroCacheEmpresa>(linha, JsonOptions);
-                    if (reg is not null && !string.IsNullOrWhiteSpace(reg.CnpjCompleto))
+                    if (reg is not null)
                     {
-                        lista.Add(reg);
+                        string cnpjNorm = CnpjNormalizer.Normalizar(reg.CnpjCompleto);
+                        if (CnpjNormalizer.PossuiFormatoValido(cnpjNorm))
+                        {
+                            lista.Add(reg with
+                            {
+                                CnpjCompleto = cnpjNorm,
+                                CnpjBasico = CnpjNormalizer.ExtrairCnpjBasico(cnpjNorm)
+                            });
+                        }
                     }
                 }
                 catch

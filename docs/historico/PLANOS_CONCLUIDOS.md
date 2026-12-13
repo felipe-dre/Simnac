@@ -164,3 +164,13 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 ### Entregas Concluídas
 - Integrado `Velopack` (`1.2.161`) em `Simnac.App` (`Program.cs`, `AppUpdateService.cs`, card em Configurações) com suporte a GitHub Releases e pasta compartilhada de rede.
 - Criado `scripts/build-installer-velopack.ps1` (gerando `Simnac-win-Setup.exe` com atalhos e suporte opcional a `-SignParams`), integrado ao CI `.github/workflows/build-windows.yml` e documentado o guia do Windows Corporativo/TI em `docs/07_GUIA_CONTINUIDADE_WINDOWS.md`.
+
+---
+
+## Fase 8 — Sincronização Compartilhada de Equipe via SharePoint / OneDrive (Concluída em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Criado `TeamSyncService` com arquivos JSONL imutáveis em `consultas\`, consolidação frequente em `consolidado\` e mesclagem *Last-Write-Wins* no SQLite (`MesclarCacheMaisRecenteAsync` + `sync_arquivos_importados`).
+- Adicionado assistente de 1ª abertura, `FolderPicker`, card de gerenciamento em Configurações, `scripts/criar-estrutura-sharepoint.ps1`, `docs/08_SINCRONIZACAO_SHAREPOINT.md` e testes em `TeamSyncServiceTests.cs`.

@@ -264,7 +264,14 @@ public sealed class ExportadorResultadosService : IExportadorResultadosService
                 cancellationToken.ThrowIfCancellationRequested();
                 for (int c = 0; c < colunas.Count; c++)
                 {
-                    ws.Cell(row, c + 1).Value = colunas[c].ExtrairValor(item);
+                    string valor = colunas[c].ExtrairValor(item);
+                    IXLCell celula = ws.Cell(row, c + 1);
+                    if (IniciaComCaractereDeFormula(valor))
+                    {
+                        // Garante que o Excel trate textos iniciados por =, +, - ou @ como texto literal (previne Formula Injection).
+                        celula.Style.IncludeQuotePrefix = true;
+                    }
+                    celula.Value = valor;
                 }
 
                 row++;
@@ -288,6 +295,22 @@ public sealed class ExportadorResultadosService : IExportadorResultadosService
     private static string EscaparCsv(string valor)
     {
         string limpo = valor.Replace("\r", " ").Replace("\n", " ").Replace("\"", "\"\"");
+        if (IniciaComCaractereDeFormula(limpo))
+        {
+            // Neutraliza Formula Injection no Excel ao abrir arquivos CSV com campos externos.
+            limpo = "'" + limpo;
+        }
         return $"\"{limpo}\"";
+    }
+
+    private static bool IniciaComCaractereDeFormula(string valor)
+    {
+        if (string.IsNullOrEmpty(valor))
+        {
+            return false;
+        }
+
+        char primeiro = valor[0];
+        return primeiro is '=' or '+' or '-' or '@';
     }
 }
