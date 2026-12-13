@@ -32,7 +32,8 @@ public sealed record RegistroBaseReceitaLocal(
     FonteBaseReceita Fonte,
     DateTimeOffset BaixadoEmUtc,
     long TamanhoBytes,
-    string CaminhoArquivo);
+    string CaminhoArquivo,
+    long? TotalRegistros = null);
 
 /// <summary>
 /// Relatório contínuo de progresso emitido durante a descoberta e download via streaming do Simples.zip.

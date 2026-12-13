@@ -32,21 +32,27 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- Faixa da Base Mensal da Receita -->
+                <!-- Faixa da Base Mensal da Receita (com total de empresas oficiais) -->
                 <Border
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1"
                     CornerRadius="8"
-                    Padding="16,12">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock
-                            Text="{x:Bind ViewModel.StatusBaseMensal, Mode=OneWay}"
-                            VerticalAlignment="Center"
-                            TextWrapping="Wrap" />
+                    Padding="18,14">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="20">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Base Mensal da Receita Federal (Simples.zip)" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Bind ViewModel.StatusBaseMensal, Mode=OneWay}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Text="Empresas na Base da Receita" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Text="{x:Bind ViewModel.TotalEmpresasBaseMensal, Mode=OneWay}" FontFamily="Consolas" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.DetalheBaseMensal, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                        </StackPanel>
                         <Button
-                            Grid.Column="1"
+                            Grid.Column="2"
                             Content="Gerenciar Base do Mês"
+                            VerticalAlignment="Center"
                             Command="{x:Bind ViewModel.AbrirConfiguracoesCommand}" />
                     </Grid>
                 </Border>
@@ -60,9 +66,9 @@
                         CornerRadius="8"
                         Padding="16">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="Empresas na Base" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="Empresas Consultadas (Sua Base)" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                             <TextBlock Text="{x:Bind ViewModel.TotalEmpresasNoCache, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
-                            <TextBlock Text="Já verificadas no sistema" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="Das suas planilhas analisadas" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Border>
 

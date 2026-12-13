@@ -94,7 +94,8 @@ CREATE TABLE IF NOT EXISTS base_rfb_versoes (
     fonte INTEGER NOT NULL,
     baixado_em_utc TEXT NOT NULL,
     tamanho_bytes INTEGER NOT NULL,
-    caminho_arquivo TEXT NOT NULL
+    caminho_arquivo TEXT NOT NULL,
+    total_registros INTEGER NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (baixado_em_utc DESC);";
@@ -104,6 +105,7 @@ CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (bai
         // Migração segura para bancos SQLite já criados em versões anteriores sem a coluna detalhes_json.
         await GarantirColunaExisteAsync(connection, "empresas_cache", "detalhes_json", "TEXT NULL", cancellationToken);
         await GarantirColunaExisteAsync(connection, "itens_fila", "detalhes_json", "TEXT NULL", cancellationToken);
+        await GarantirColunaExisteAsync(connection, "base_rfb_versoes", "total_registros", "INTEGER NULL", cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<string, RegistroCacheEmpresa>> ObterCachePorCnpjsAsync(
@@ -447,7 +449,7 @@ WHERE id = $id;";
         await using var connection = await AbrirConexaoAsync(cancellationToken);
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = @"
-SELECT id, competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo
+SELECT id, competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo, total_registros
 FROM base_rfb_versoes
 ORDER BY id DESC
 LIMIT 1;";
@@ -465,7 +467,8 @@ LIMIT 1;";
             Fonte: (FonteBaseReceita)reader.GetInt32(3),
             BaixadoEmUtc: DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture),
             TamanhoBytes: reader.GetInt64(5),
-            CaminhoArquivo: reader.GetString(6));
+            CaminhoArquivo: reader.GetString(6),
+            TotalRegistros: reader.IsDBNull(7) ? null : reader.GetInt64(7));
     }
 
     public async Task<long> SalvarBaseReceitaAsync(
@@ -476,9 +479,9 @@ LIMIT 1;";
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = @"
 INSERT INTO base_rfb_versoes (
-    competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo
+    competencia, pasta_origem, fonte, baixado_em_utc, tamanho_bytes, caminho_arquivo, total_registros
 ) VALUES (
-    $competencia, $pasta_origem, $fonte, $baixado_em_utc, $tamanho_bytes, $caminho_arquivo
+    $competencia, $pasta_origem, $fonte, $baixado_em_utc, $tamanho_bytes, $caminho_arquivo, $total_registros
 );
 SELECT last_insert_rowid();";
 
@@ -488,8 +491,22 @@ SELECT last_insert_rowid();";
         cmd.Parameters.AddWithValue("$baixado_em_utc", registro.BaixadoEmUtc.ToString("O", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$tamanho_bytes", registro.TamanhoBytes);
         cmd.Parameters.AddWithValue("$caminho_arquivo", registro.CaminhoArquivo);
+        cmd.Parameters.AddWithValue("$total_registros", (object?)registro.TotalRegistros ?? DBNull.Value);
 
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
+    }
+
+    public async Task AtualizarTotalRegistrosBaseReceitaAsync(
+        long registroId,
+        long totalRegistros,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = "UPDATE base_rfb_versoes SET total_registros = $total WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$total", totalRegistros);
+        cmd.Parameters.AddWithValue("$id", registroId);
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task<SqliteConnection> AbrirConexaoAsync(CancellationToken cancellationToken)

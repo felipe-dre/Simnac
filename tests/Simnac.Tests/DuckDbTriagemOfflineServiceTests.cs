@@ -47,6 +47,9 @@ public sealed class DuckDbTriagemOfflineServiceTests : IDisposable
         Assert.Equal(StatusSimplesNacional.NaoOptante, mapa["00000022"].ClassificarStatus());
         Assert.Equal(StatusSimplesNacional.Mei, mapa["00000033"].ClassificarStatus());
         Assert.False(mapa.ContainsKey("99999999"));
+
+        long totalBase = await service.ContarRegistrosBaseAsync(zipPath);
+        Assert.Equal(3, totalBase);
     }
 
     public void Dispose()

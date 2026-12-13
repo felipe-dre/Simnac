@@ -21,4 +21,11 @@ public interface ITriagemOfflineService
         IEnumerable<string> cnpjsBasicos,
         IProgress<string>? progresso = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Conta o total de empresas presentes na base pública (Simples.zip, CSV ou Parquet) via leitura em streaming.
+    /// </summary>
+    Task<long> ContarRegistrosBaseAsync(
+        string caminhoArquivoBase,
+        CancellationToken cancellationToken = default);
 }

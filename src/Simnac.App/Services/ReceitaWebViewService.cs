@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Controls;
@@ -16,7 +17,10 @@ public sealed record ProgressoMotorWebView(
     int Total,
     string CnpjAtual,
     string Mensagem,
-    bool AguardandoCaptcha);
+    bool AguardandoCaptcha,
+    string? StatusItemAtual = null,
+    string? RazaoSocialAtual = null,
+    TimeSpan? TempoRestanteEstimado = null);
 
 /// <summary>
 /// Motor da Camada 3 — Automação nativa via Microsoft Edge WebView2 em Modo Copiloto.
@@ -75,6 +79,18 @@ public sealed class ReceitaWebViewService
         }
 
         int processados = 0;
+        var cronometroFila = Stopwatch.StartNew();
+        double mediaInicialSegundos = 4.0 + ((Math.Max(1, settings.PausaMinimaSegundos) + Math.Max(settings.PausaMinimaSegundos, settings.PausaMaximaSegundos)) / 2.0);
+
+        TimeSpan CalcularEta(int concluidos)
+        {
+            int restantes = Math.Max(0, total - concluidos);
+            double mediaSegundos = concluidos >= 1
+                ? cronometroFila.Elapsed.TotalSeconds / concluidos
+                : mediaInicialSegundos;
+            return TimeSpan.FromSeconds(restantes * mediaSegundos);
+        }
+
         foreach (ItemFilaConsulta item in pendentes)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -82,7 +98,9 @@ public sealed class ReceitaWebViewService
             int tentativaAtual = item.Tentativas + 1;
             progresso.Report(new ProgressoMotorWebView(
                 processados, total, item.CnpjCompleto,
-                $"Preparando consulta do CNPJ {item.CnpjCompleto}...", false));
+                $"Consultando CNPJ {item.CnpjCompleto} na Receita Federal...", false,
+                StatusItemAtual: "Consultando...",
+                TempoRestanteEstimado: CalcularEta(processados)));
 
             await _cacheRepository.AtualizarItemFilaAsync(
                 item.Id,
@@ -138,6 +156,7 @@ public sealed class ReceitaWebViewService
                         {
                             EmitirAlertaSonoroDiscreto();
                         }
+                        AppServices.Notifications.NotificarCaptchaNecessario(item.CnpjCompleto);
                         await _cacheRepository.AtualizarItemFilaAsync(
                             item.Id,
                             StatusItemFila.AguardandoCaptcha,
@@ -150,7 +169,9 @@ public sealed class ReceitaWebViewService
                         progresso.Report(new ProgressoMotorWebView(
                             processados, total, item.CnpjCompleto,
                             $"Verificação de segurança solicitada para {item.CnpjCompleto}. Confirme no portal abaixo para continuar automaticamente.",
-                            true));
+                            true,
+                            StatusItemAtual: "Verificação na tela",
+                            TempoRestanteEstimado: CalcularEta(processados)));
                     }
 
                     await Task.Delay(1000, cancellationToken);
@@ -190,10 +211,17 @@ public sealed class ReceitaWebViewService
                 }, cancellationToken);
 
                 processados++;
+                string resumoCurto = parsed.StatusIbsCbs == StatusRegimeIbsCbs.RegimeRegular
+                    ? "IBS/CBS Regular"
+                    : ExportadorResultadosService.TraduzirSimples(parsed.StatusSimples);
+
                 progresso.Report(new ProgressoMotorWebView(
                     processados, total, item.CnpjCompleto,
                     $"Concluído: {item.CnpjCompleto} — {ExportadorResultadosService.TraduzirSimples(parsed.StatusSimples)} | {ExportadorResultadosService.TraduzirIbsCbs(parsed.StatusIbsCbs)}",
-                    false));
+                    false,
+                    StatusItemAtual: resumoCurto,
+                    RazaoSocialAtual: parsed.RazaoSocialDetectada ?? item.RazaoSocial,
+                    TempoRestanteEstimado: CalcularEta(processados)));
             }
             catch (OperationCanceledException)
             {
@@ -222,7 +250,9 @@ public sealed class ReceitaWebViewService
                 processados++;
                 progresso.Report(new ProgressoMotorWebView(
                     processados, total, item.CnpjCompleto,
-                    $"Erro em {item.CnpjCompleto}: {ex.Message}", false));
+                    $"Erro em {item.CnpjCompleto}: {ex.Message}", false,
+                    StatusItemAtual: "Erro",
+                    TempoRestanteEstimado: CalcularEta(processados)));
             }
 
             // Pausa humanizada com jitter entre consultas para evitar bloqueio por taxa.
@@ -235,15 +265,20 @@ public sealed class ReceitaWebViewService
                 progresso.Report(new ProgressoMotorWebView(
                     processados, total, item.CnpjCompleto,
                     $"Aguardando {esperaMs / 1000.0:F1}s antes da próxima consulta...",
-                    false));
+                    false,
+                    TempoRestanteEstimado: CalcularEta(processados)));
 
                 await Task.Delay(esperaMs, cancellationToken);
             }
         }
 
+        cronometroFila.Stop();
+        AppServices.Notifications.NotificarConsultasConcluidas(processados, total, cronometroFila.Elapsed);
+
         progresso.Report(new ProgressoMotorWebView(
             processados, total, "—",
-            $"Fila concluída! {processados} de {total} consultas processadas.", false));
+            $"Consultas concluídas! {processados:N0} de {total:N0} empresa(s) verificada(s). Sua planilha já pode ser exportada.", false,
+            TempoRestanteEstimado: TimeSpan.Zero));
     }
 
     private static async Task LimparCookieTempDataProviderAsync(CoreWebView2 core, string portalUrl)

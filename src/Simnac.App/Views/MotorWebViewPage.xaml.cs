@@ -55,8 +55,8 @@ public sealed partial class MotorWebViewPage : Page
 
         var progresso = new Progress<ProgressoMotorWebView>(p =>
         {
-            ViewModel.AtualizarProgresso(p.Processados, p.Total, p.CnpjAtual, p.Mensagem, p.AguardandoCaptcha);
-            _ = ViewModel.CarregarFilaAoVivoAsync();
+            // Atualiza progresso, ETA e status do item in-place sem recriar a lista (preserva a rolagem do usuário).
+            ViewModel.AtualizarProgresso(p);
         });
 
         try

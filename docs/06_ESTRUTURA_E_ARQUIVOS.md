@@ -146,7 +146,8 @@ Serviços de infraestrutura exclusivos da camada desktop Windows.
 | `AppSettingsService.cs` | Classes `AppUserSettings` e `AppSettingsService` com serialização JSON. | Persiste preferências do usuário em `%LOCALAPPDATA%\Simnac\settings.json`. |
 | `FilePickerService.cs` | Wrapper para `FileOpenPicker` e `FileSavePicker` usando `InitializeWithWindow`. | Abre diálogos nativos de arquivo do Windows funcionando corretamente em modo Unpackaged. |
 | `WebViewScriptLoader.cs` | Constante do cookie HTTP 431 e leitura assíncrona de `scripts/receita_simples.js` e `scripts/selectors.json`. | Carrega em runtime os scripts desacoplados para o WebView2. |
-| `ReceitaWebViewService.cs` | Orquestrador da Camada 3 sobre `WebView2`: limpeza do cookie `.AspNetCore.Mvc.CookieTempDataProvider`, jitter, detecção/pausa/retomada de hCaptcha (`MessageBeep`) e gravação no SQLite. | Executa a fila residual de CNPJs no portal oficial da Receita Federal em Modo Copiloto. |
+| `ReceitaWebViewService.cs` | Orquestrador da Camada 3 sobre `WebView2`: limpeza do cookie `.AspNetCore.Mvc.CookieTempDataProvider`, jitter, expansão de `+ Mais informações`, cálculo de ETA, detecção/pausa/retomada de hCaptcha (`MessageBeep` + Toast) e gravação no SQLite. | Executa a fila residual de CNPJs no portal oficial da Receita Federal em Modo Copiloto. |
+| `WindowsNotificationService.cs` | Serviço de notificações nativas Toast (`AppNotificationManager`, compatível com Unpackaged) e destaque na barra de tarefas (`FlashWindowEx`). | Notifica o operador quando a fila termina ou quando a Receita solicita verificação humana (captcha). |
 
 ### `src/Simnac.App/ViewModels/`
 ViewModels baseados em `CommunityToolkit.Mvvm` (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`).

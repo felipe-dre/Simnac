@@ -29,12 +29,13 @@
             </Grid>
         </Border>
 
-        <!-- Progresso e Dica de Exportação -->
+        <!-- Progresso, Estimativa de Tempo e Dica de Exportação -->
         <StackPanel Grid.Row="1" Margin="2,10,2,8" Spacing="4">
-            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="14">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
                 <TextBlock Text="{x:Bind ViewModel.ContadorFila, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CnpjAtual, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.StatusMotor, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.EstimativaTempoTexto, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
             </Grid>
             <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.ProgressoPercentual, Mode=OneWay}" />
             <TextBlock
@@ -96,9 +97,9 @@
                                     <StackPanel Spacing="2">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <TextBlock Text="{x:Bind CnpjCompleto}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
-                                            <TextBlock Grid.Column="1" Text="{x:Bind StatusResumo}" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind StatusResumo, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
                                         </Grid>
-                                        <TextBlock Text="{x:Bind RazaoSocial}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind RazaoSocial, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

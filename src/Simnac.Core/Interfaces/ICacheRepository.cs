@@ -51,4 +51,6 @@ public interface ICacheRepository
     Task<RegistroBaseReceitaLocal?> ObterUltimaBaseReceitaAsync(CancellationToken cancellationToken = default);
 
     Task<long> SalvarBaseReceitaAsync(RegistroBaseReceitaLocal registro, CancellationToken cancellationToken = default);
+
+    Task AtualizarTotalRegistrosBaseReceitaAsync(long registroId, long totalRegistros, CancellationToken cancellationToken = default);
 }

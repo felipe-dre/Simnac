@@ -124,6 +124,69 @@ public sealed class DuckDbTriagemOfflineService : ITriagemOfflineService
     }
 
     /// <summary>
+    /// Conta o total de empresas da base pública (Parquet via metadados DuckDB ou CSV/ZIP via varredura rápida em streaming).
+    /// </summary>
+    public async Task<long> ContarRegistrosBaseAsync(
+        string caminhoArquivoBase,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(caminhoArquivoBase) || !File.Exists(caminhoArquivoBase))
+        {
+            return 0;
+        }
+
+        string caminhoPreparado = await PrepararArquivoParaLeituraAsync(caminhoArquivoBase, null, cancellationToken);
+        if (Path.GetExtension(caminhoPreparado).Equals(".parquet", StringComparison.OrdinalIgnoreCase))
+        {
+            await using var connection = new DuckDBConnection("DataSource=:memory:");
+            await connection.OpenAsync(cancellationToken);
+            await using var cmd = connection.CreateCommand();
+            string escaped = caminhoPreparado.Replace("\\", "/").Replace("'", "''");
+            cmd.CommandText = $"SELECT COUNT(*) FROM read_parquet('{escaped}');";
+            object? scalar = await cmd.ExecuteScalarAsync(cancellationToken);
+            return scalar is null ? 0 : Convert.ToInt64(scalar);
+        }
+
+        // Varredura rápida de quebras de linha em blocos de 1 MB (baixo consumo de RAM para arquivos de >3 GB).
+        const int bufferSize = 1024 * 1024;
+        byte[] buffer = new byte[bufferSize];
+        long linhas = 0;
+        byte ultimoByte = 0;
+        bool possuiConteudo = false;
+
+        await using var stream = new FileStream(
+            caminhoPreparado,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize,
+            FileOptions.SequentialScan | FileOptions.Asynchronous);
+
+        int lidos;
+        while ((lidos = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+        {
+            possuiConteudo = true;
+            for (int i = 0; i < lidos; i++)
+            {
+                if (buffer[i] == (byte)'\n')
+                {
+                    linhas++;
+                }
+            }
+
+            ultimoByte = buffer[lidos - 1];
+        }
+
+        // Se a última linha não terminar com '\n', contabiliza-a também.
+        if (possuiConteudo && ultimoByte != (byte)'\n')
+        {
+            linhas++;
+        }
+
+        return linhas;
+    }
+
+    /// <summary>
     /// Se a fonte for um arquivo .zip (como Simples.zip), extrai o arquivo interno em diretório de cache local,
     /// reaproveitando a extração anterior caso o .zip não tenha mudado (evita reextrair ~3,2 GB a cada lote).
     /// </summary>

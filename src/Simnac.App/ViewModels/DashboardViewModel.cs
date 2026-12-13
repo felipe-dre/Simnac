@@ -63,6 +63,12 @@ public partial class DashboardViewModel : ObservableObject
     private string _statusBaseMensal = "Verificando base mensal da Receita...";
 
     [ObservableProperty]
+    private string _totalEmpresasBaseMensal = "—";
+
+    [ObservableProperty]
+    private string _detalheBaseMensal = "Base mensal da Receita Federal";
+
+    [ObservableProperty]
     private string _mensagemStatus = "Carregando informações...";
 
     public ObservableCollection<LoteResumoItem> LotesRecentes { get; } = new();
@@ -85,13 +91,29 @@ public partial class DashboardViewModel : ObservableObject
             {
                 string mesAtual = DateTime.Now.ToString("yyyy-MM");
                 bool mesVirou = string.CompareOrdinal(baseLocal.Competencia, mesAtual) < 0;
+                double tamanhoMb = baseLocal.TamanhoBytes / (1024.0 * 1024.0);
+
                 StatusBaseMensal = mesVirou
-                    ? $"Base Mensal da Receita: {baseLocal.Competencia} (verifique se há nova base do mês em Configurações)"
-                    : $"Base Mensal da Receita: {baseLocal.Competencia} (atualizada em {baseLocal.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy})";
+                    ? $"Base Mensal da Receita: {baseLocal.Competencia} ({tamanhoMb:F0} MB) — verifique se há nova base do mês em Configurações"
+                    : $"Base Mensal da Receita: {baseLocal.Competencia} ({tamanhoMb:F0} MB) — atualizada em {baseLocal.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy}";
+
+                if (baseLocal.TotalRegistros is > 0)
+                {
+                    TotalEmpresasBaseMensal = baseLocal.TotalRegistros.Value.ToString("N0");
+                    DetalheBaseMensal = $"Competência {baseLocal.Competencia} ({tamanhoMb:F0} MB)";
+                }
+                else
+                {
+                    TotalEmpresasBaseMensal = "Calculando...";
+                    DetalheBaseMensal = $"Lendo total da competência {baseLocal.Competencia}...";
+                    _ = CalcularESalvarTotalBaseMensalAsync(baseLocal);
+                }
             }
             else
             {
                 StatusBaseMensal = "Base Mensal da Receita ainda não baixada — baixe em Configurações para agilizar suas consultas.";
+                TotalEmpresasBaseMensal = "Não baixada";
+                DetalheBaseMensal = "Clique em Gerenciar Base do Mês";
             }
 
             IReadOnlyList<LoteProcessamento> lotes = await AppServices.CacheRepository.ListarLotesRecentesAsync(10);
@@ -154,4 +176,24 @@ public partial class DashboardViewModel : ObservableObject
 
     [RelayCommand]
     private void AbrirConfiguracoes() => AppServices.NavegarParaCallback?.Invoke("configuracoes");
+
+    private async Task CalcularESalvarTotalBaseMensalAsync(RegistroBaseReceitaLocal baseLocal)
+    {
+        try
+        {
+            long total = await Task.Run(() => AppServices.TriagemOffline.ContarRegistrosBaseAsync(baseLocal.CaminhoArquivo));
+            if (total > 0)
+            {
+                await AppServices.CacheRepository.AtualizarTotalRegistrosBaseReceitaAsync(baseLocal.Id, total);
+                double tamanhoMb = baseLocal.TamanhoBytes / (1024.0 * 1024.0);
+                TotalEmpresasBaseMensal = total.ToString("N0");
+                DetalheBaseMensal = $"Competência {baseLocal.Competencia} ({tamanhoMb:F0} MB)";
+            }
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao contar registros da Base Mensal da Receita.", ex);
+            TotalEmpresasBaseMensal = "—";
+        }
+    }
 }

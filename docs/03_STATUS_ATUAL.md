@@ -19,6 +19,11 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-13) — Fase 6.1 (Barra de Título Dedicada, Notificações Nativas, ETA/Rolagem da Fila e Total da Base Mensal):**
+  - **Barra de título dedicada (`MainWindow.xaml` / `.cs`):** reservada faixa superior de `32px` (`AppTitleBar` + `SetTitleBar`) impedindo qualquer scrollbar de encostar no botão `X`, com cores dos botões `– □ X` sincronizadas nos temas Claro e Escuro.
+  - **Notificações nativas (`WindowsNotificationService.cs`):** Toast do Windows App SDK + destaque na barra de tarefas (`FlashWindowEx`) ao finalizar a fila de consultas e ao detectar solicitação de captcha.
+  - **ETA e lista estável topo-para-baixo (`MotorWebViewViewModel.cs`, `MotorWebViewPage.xaml`, `ReceitaWebViewService.cs`):** estimativa de tempo antes e durante a consulta + `FilaLiveItem` observável atualizado *in-place* (sem `Clear()`), preservando a rolagem livre do usuário e mantendo o CNPJ atual e os próximos visíveis do topo para baixo.
+  - **Total da Base Mensal na Visão Geral (`DuckDbTriagemOfflineService.cs`, `SqliteCacheRepository.cs`, `DashboardPage.xaml`):** contagem rápida em streaming persistida em `base_rfb_versoes.total_registros` e exibida no card da Base Mensal, separada de **Empresas Consultadas (Sua Base)**. Build `Simnac.App` (`x64`) com **0 erros e 0 avisos** e **23/23 testes aprovados**.
 - [x] **[Felipe S] (2026-12-13) — Fase 6 (UX Contábil, Extração `+ Mais informações`, Personalização de Planilha e Tela de Ajuda):**
   - **Extração completa da Receita (`+ Mais informações`) + correção IBS/CBS:** adicionados `expandMoreInfo` / `hasMoreInfoLoaded` em `scripts/receita_simples.js` e `scripts/selectors.json`, integração em `ReceitaWebViewService.cs`, novos modelos `DetalhesConsultaPortal.cs` e `ExportacaoColunasConfig.cs`, migração retrocompatível `detalhes_json` em `SqliteCacheRepository.cs` e refatoração do `ResultadoReceitaParser.cs` para ler `Regime Regular do IBS` / `CBS`, Períodos Anteriores, Eventos Futuros e MEI TAC sem falsos positivos.
   - **Exportação personalizável e base filtrada/completa:** `ExportadorResultadosService.cs` agora respeita as colunas escolhidas pelo usuário (`Configurações → Personalizar Planilha`) tanto para lotes quanto para a base consultada (filtrada ou completa) na tela **Empresas Consultadas**.

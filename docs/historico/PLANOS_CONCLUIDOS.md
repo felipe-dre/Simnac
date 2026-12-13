@@ -132,3 +132,14 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 - Criado `BaseReceitaUpdaterService` com descoberta dinâmica de competência na Receita Federal (`AAAA-MM/`) e fallback automático para Mirror Casa dos Dados (`AAAA-MM-DD/`), streaming de 80 KB para `.part`, validação ZIP, troca atômica e controle de versão na tabela SQLite `base_rfb_versoes`.
 - Criados testes unitários mockados em `BaseReceitaUpdaterServiceTests.cs` (21/21 passando).
 - Calibrados `scripts/selectors.json` e `scripts/receita_simples.js` para navegar diretamente em `https://consopt.www8.receita.fazenda.gov.br/consultaoptantes`, com seletores reais (`#Cnpj`, `#consultarForm button.btn-verde`) e detecção visual precisa do desafio hCaptcha.
+
+---
+
+## Fase 6 — Experiência Contábil Intuitiva, Extração `+ Mais informações` e Relatórios Personalizáveis (Concluída em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Captura automática de `+ Mais informações` (`expandMoreInfo` / `hasMoreInfoLoaded`), correção do parser IBS/CBS com base no HTML real da Receita e persistência retrocompatível em `detalhes_json` no SQLite.
+- Exportação configurável por colunas (`ExportacaoColunasConfig`) tanto para lotes quanto para base filtrada/completa em **Empresas Consultadas**.
+- Redesign contábil sem jargões técnicos, Configurações centralizada em 3 abas (`Pivot`) e nova tela didática `AjudaPage.xaml`.
