@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Simnac.App.Services;
 using Simnac.Core.Models;
+using Simnac.Core.Services;
 
 namespace Simnac.App.ViewModels;
 
@@ -17,8 +18,10 @@ public sealed record FilaLiveItem(
     string StatusResumo);
 
 /// <summary>
-/// ViewModel da tela do Motor WebView2 em Modo Copiloto:
-/// gerencia o lote selecionado, progresso da fila, painel Fila ao Vivo, alertas de hCaptcha e exportação CSV/Excel.
+/// ViewModel da etapa "2. Consultar na Receita":
+/// executa a fila de consultas pendentes no portal oficial, exibe progresso amigável
+/// e permite exportar a planilha (Excel ou CSV) a qualquer momento, mesmo pausando.
+/// Autor: Felipe S — 2026-12-13
 /// </summary>
 public partial class MotorWebViewViewModel : ObservableObject
 {
@@ -35,7 +38,7 @@ public partial class MotorWebViewViewModel : ObservableObject
     private string _cnpjAtual = "—";
 
     [ObservableProperty]
-    private string _statusMotor = "Selecione um lote para iniciar a fila de consulta no portal da Receita Federal.";
+    private string _statusMotor = "Selecione um lote analisado e clique em 'Iniciar Consultas'.";
 
     [ObservableProperty]
     private double _progressoPercentual;
@@ -45,9 +48,6 @@ public partial class MotorWebViewViewModel : ObservableObject
 
     [ObservableProperty]
     private string _resumoPendentes = "0 pendentes";
-
-    public string ResumoCadencia =>
-        $"Cadência: {AppServices.Settings.Atual.PausaMinimaSegundos}–{AppServices.Settings.Atual.PausaMaximaSegundos}s (jitter)";
 
     public ObservableCollection<LoteOptionItem> LotesDisponiveis { get; } = new();
     public ObservableCollection<FilaLiveItem> ItensFilaAoVivo { get; } = new();
@@ -73,7 +73,7 @@ public partial class MotorWebViewViewModel : ObservableObject
         {
             LotesDisponiveis.Add(new LoteOptionItem(
                 lote.Id,
-                $"Lote #{lote.Id} — {lote.NomeArquivoOrigem} ({lote.TotalEnfileiradosWeb} pendentes web)"));
+                $"Lote #{lote.Id} — {lote.NomeArquivoOrigem} ({lote.TotalEnfileiradosWeb:N0} para consultar)"));
         }
 
         if (LotesDisponiveis.Count > 0 && IndiceLoteSelecionado < 0)
@@ -96,23 +96,23 @@ public partial class MotorWebViewViewModel : ObservableObject
 
         IReadOnlyList<ItemFilaConsulta> itens = await AppServices.CacheRepository.ListarItensFilaPorLoteAsync(loteId.Value);
         int pendentes = itens.Count(i => i.StatusFila is StatusItemFila.Pendente or StatusItemFila.EmConsulta or StatusItemFila.AguardandoCaptcha);
-        ResumoPendentes = $"{pendentes:N0} pendentes";
+        ResumoPendentes = $"{pendentes:N0} pendente(s)";
 
-        foreach (ItemFilaConsulta item in itens.Where(i => i.StatusFila != StatusItemFila.DescartadoNaTriagem && i.StatusFila != StatusItemFila.IgnoradoPeloCache).Take(100))
+        foreach (ItemFilaConsulta item in itens.Where(i => i.StatusFila != StatusItemFila.DescartadoNaTriagem && i.StatusFila != StatusItemFila.IgnoradoPeloCache).Take(120))
         {
             string resumo = item.StatusFila switch
             {
                 StatusItemFila.Concluido when item.StatusIbsCbs == StatusRegimeIbsCbs.RegimeRegular => "IBS/CBS Regular",
-                StatusItemFila.Concluido => item.StatusSimples.ToString(),
-                StatusItemFila.AguardandoCaptcha => "Aguardando Captcha",
+                StatusItemFila.Concluido => ExportadorResultadosService.TraduzirSimples(item.StatusSimples),
+                StatusItemFila.AguardandoCaptcha => "Verificação na tela",
                 StatusItemFila.EmConsulta => "Consultando...",
                 StatusItemFila.Erro => "Erro",
-                _ => "Na Fila"
+                _ => "Na fila"
             };
 
             ItensFilaAoVivo.Add(new FilaLiveItem(
                 item.CnpjCompleto,
-                string.IsNullOrWhiteSpace(item.RazaoSocial) ? "Razão social pendente" : item.RazaoSocial,
+                string.IsNullOrWhiteSpace(item.RazaoSocial) ? "Razão social será preenchida na consulta" : item.RazaoSocial,
                 resumo));
         }
     }
@@ -147,8 +147,8 @@ public partial class MotorWebViewViewModel : ObservableObject
         }
 
         IReadOnlyList<ItemFilaConsulta> itens = await AppServices.CacheRepository.ListarItensFilaPorLoteAsync(loteId.Value);
-        await AppServices.Exportador.ExportarCsvAsync(destino, itens);
-        StatusMotor = $"Exportação CSV concluída ({itens.Count:N0} registros) em {Path.GetFileName(destino)}.";
+        await AppServices.Exportador.ExportarCsvAsync(destino, itens, colunas: AppServices.Settings.Atual.ColunasExportacao);
+        StatusMotor = $"Arquivo CSV salvo com sucesso ({itens.Count:N0} empresas) em {Path.GetFileName(destino)}.";
         AppServices.Logger.Info(StatusMotor);
     }
 
@@ -173,8 +173,8 @@ public partial class MotorWebViewViewModel : ObservableObject
         }
 
         IReadOnlyList<ItemFilaConsulta> itens = await AppServices.CacheRepository.ListarItensFilaPorLoteAsync(loteId.Value);
-        await AppServices.Exportador.ExportarExcelAsync(destino, itens);
-        StatusMotor = $"Exportação Excel concluída ({itens.Count:N0} registros) em {Path.GetFileName(destino)}.";
+        await AppServices.Exportador.ExportarExcelAsync(destino, itens, colunas: AppServices.Settings.Atual.ColunasExportacao);
+        StatusMotor = $"Planilha Excel salva com sucesso ({itens.Count:N0} empresas) em {Path.GetFileName(destino)}.";
         AppServices.Logger.Info(StatusMotor);
     }
 }

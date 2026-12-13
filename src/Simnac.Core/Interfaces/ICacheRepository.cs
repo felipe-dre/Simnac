@@ -43,7 +43,8 @@ public interface ICacheRepository
         StatusRegimeIbsCbs statusIbsCbs,
         int tentativas,
         string? mensagemErro,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        DetalhesConsultaPortal? detalhes = null);
 
     Task<int> ContarTotalCacheAsync(CancellationToken cancellationToken = default);
 

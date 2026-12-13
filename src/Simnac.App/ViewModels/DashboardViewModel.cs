@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Simnac.App.Services;
 using Simnac.Core.Models;
+using Simnac.Core.Services;
 
 namespace Simnac.App.ViewModels;
 
@@ -17,7 +18,8 @@ public sealed record LoteResumoItem(
     int FilaWeb);
 
 /// <summary>
-/// ViewModel do Dashboard exibindo os 4 KPIs executivos, o funil em 3 camadas do último lote e o histórico recente.
+/// ViewModel da tela Visão Geral (indicadores contábeis, status da base mensal da Receita e histórico de lotes).
+/// Autor: Felipe S — 2026-12-13
 /// </summary>
 public partial class DashboardViewModel : ObservableObject
 {
@@ -34,7 +36,7 @@ public partial class DashboardViewModel : ObservableObject
     private int _pendentesUltimoLote;
 
     [ObservableProperty]
-    private string _nomeUltimoLote = "Nenhum lote processado";
+    private string _nomeUltimoLote = "Nenhuma planilha analisada ainda";
 
     [ObservableProperty]
     private int _funilImportados;
@@ -58,7 +60,10 @@ public partial class DashboardViewModel : ObservableObject
     private double _funilWebPct;
 
     [ObservableProperty]
-    private string _mensagemStatus = "Carregando indicadores locais...";
+    private string _statusBaseMensal = "Verificando base mensal da Receita...";
+
+    [ObservableProperty]
+    private string _mensagemStatus = "Carregando informações...";
 
     public ObservableCollection<LoteResumoItem> LotesRecentes { get; } = new();
 
@@ -70,10 +75,24 @@ public partial class DashboardViewModel : ObservableObject
             await AppServices.CacheRepository.InicializarAsync();
             TotalEmpresasNoCache = await AppServices.CacheRepository.ContarTotalCacheAsync();
 
-            IReadOnlyList<RegistroCacheEmpresa> amostraCache = await AppServices.CacheRepository.ListarCacheAsync(null, limite: 5000);
+            IReadOnlyList<RegistroCacheEmpresa> amostraCache = await AppServices.CacheRepository.ListarCacheAsync(null, limite: 50000);
             TotalSimplesIbsCbsRegular = amostraCache.Count(r =>
                 r.StatusSimples == StatusSimplesNacional.OptanteSimples &&
                 r.StatusIbsCbs == StatusRegimeIbsCbs.RegimeRegular);
+
+            RegistroBaseReceitaLocal? baseLocal = await AppServices.BaseReceitaUpdater.ObterBaseLocalAsync();
+            if (baseLocal is not null && File.Exists(baseLocal.CaminhoArquivo))
+            {
+                string mesAtual = DateTime.Now.ToString("yyyy-MM");
+                bool mesVirou = string.CompareOrdinal(baseLocal.Competencia, mesAtual) < 0;
+                StatusBaseMensal = mesVirou
+                    ? $"Base Mensal da Receita: {baseLocal.Competencia} (verifique se há nova base do mês em Configurações)"
+                    : $"Base Mensal da Receita: {baseLocal.Competencia} (atualizada em {baseLocal.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy})";
+            }
+            else
+            {
+                StatusBaseMensal = "Base Mensal da Receita ainda não baixada — baixe em Configurações para agilizar suas consultas.";
+            }
 
             IReadOnlyList<LoteProcessamento> lotes = await AppServices.CacheRepository.ListarLotesRecentesAsync(10);
             LotesRecentes.Clear();
@@ -109,18 +128,18 @@ public partial class DashboardViewModel : ObservableObject
             }
             else
             {
-                NomeUltimoLote = "Nenhum lote processado ainda";
+                NomeUltimoLote = "Nenhuma planilha analisada ainda";
                 FunilImportados = FunilOffline = FunilCache = FunilWeb = PendentesUltimoLote = 0;
                 FunilOfflinePct = FunilCachePct = FunilWebPct = 0;
                 EconomiaConsultasWeb = "0,0%";
             }
 
-            MensagemStatus = $"Base local sincronizada • Validade configurada: {AppServices.Settings.Atual.DiasValidadeCache} dias.";
+            MensagemStatus = $"Consultas salvas permanecem válidas por {AppServices.Settings.Atual.DiasValidadeCache} dias.";
         }
         catch (Exception ex)
         {
-            AppServices.Logger.Erro("Falha ao carregar indicadores do Dashboard.", ex);
-            MensagemStatus = $"Erro ao ler base local: {ex.Message}";
+            AppServices.Logger.Erro("Falha ao carregar indicadores da Visão Geral.", ex);
+            MensagemStatus = $"Não foi possível carregar os dados: {ex.Message}";
         }
     }
 
@@ -129,4 +148,10 @@ public partial class DashboardViewModel : ObservableObject
 
     [RelayCommand]
     private void AbrirMotor() => AppServices.NavegarParaCallback?.Invoke("motor");
+
+    [RelayCommand]
+    private void AbrirEmpresas() => AppServices.NavegarParaCallback?.Invoke("cache");
+
+    [RelayCommand]
+    private void AbrirConfiguracoes() => AppServices.NavegarParaCallback?.Invoke("configuracoes");
 }

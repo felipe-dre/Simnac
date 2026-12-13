@@ -48,6 +48,68 @@ public sealed class ExportadorResultadosServiceTests : IDisposable
         Assert.Equal("00123456", ws.Cell(2, 2).GetString());
     }
 
+    [Fact]
+    public async Task ExportarBaseExcel_ComColunasPersonalizadasEDetalhesMaisInformacoes_DeveRespeitarSelecao()
+    {
+        var registros = new[]
+        {
+            new RegistroCacheEmpresa(
+                CnpjCompleto: "07392253000105",
+                CnpjBasico: "07392253",
+                RazaoSocial: "LINDOLFO DO ESPIRITO SANTO E CIA LTDA",
+                StatusSimples: StatusSimplesNacional.NaoOptante,
+                StatusIbsCbs: StatusRegimeIbsCbs.NaoAplicavel,
+                Origem: OrigemResultado.PortalReceitaWebView,
+                UltimaVerificacaoUtc: DateTimeOffset.UtcNow,
+                Detalhes: new DetalhesConsultaPortal(
+                    SituacaoSimplesTexto: "NÃO optante pelo Simples Nacional",
+                    SituacaoIbsTexto: "Não optante",
+                    SituacaoCbsTexto: "Não optante",
+                    PeriodosAnterioresSimples: "01/07/2007 | 23/04/2021 | Excluída por Ato Administrativo",
+                    EventosFuturosIbsCbs: "Não Existem"))
+        };
+
+        var colunas = new ExportacaoColunasConfig
+        {
+            IncluirCnpjCompleto = true,
+            IncluirCnpjBasico = false,
+            IncluirRazaoSocial = true,
+            IncluirSituacaoSimples = true,
+            IncluirSituacaoSimei = false,
+            IncluirResumoIbsCbs = false,
+            IncluirSituacaoIbs = true,
+            IncluirSituacaoCbs = false,
+            IncluirPeriodosAnterioresSimples = true,
+            IncluirPeriodosAnterioresSimei = false,
+            IncluirPeriodosAnterioresIbsCbs = false,
+            IncluirEventosFuturosSimples = false,
+            IncluirEventosFuturosSimei = false,
+            IncluirEventosFuturosIbsCbs = true,
+            IncluirPeriodosMeiTac = false,
+            IncluirOrigemOuSituacao = false,
+            IncluirObservacao = false,
+            IncluirDataAtualizacao = false
+        };
+
+        var exportador = new ExportadorResultadosService();
+        string xlsxPath = Path.Combine(_tempDir, "base_personalizada.xlsx");
+        await exportador.ExportarBaseExcelAsync(xlsxPath, registros, colunas: colunas);
+
+        using var wb = new XLWorkbook(xlsxPath);
+        var ws = wb.Worksheet(1);
+        Assert.Equal("CNPJ Completo", ws.Cell(1, 1).GetString());
+        Assert.Equal("Razão Social", ws.Cell(1, 2).GetString());
+        Assert.Equal("Situação no Simples Nacional", ws.Cell(1, 3).GetString());
+        Assert.Equal("Regime Regular do IBS", ws.Cell(1, 4).GetString());
+        Assert.Equal("Períodos Anteriores (Simples Nacional)", ws.Cell(1, 5).GetString());
+        Assert.Equal("Eventos Futuros (IBS/CBS)", ws.Cell(1, 6).GetString());
+        Assert.Equal(string.Empty, ws.Cell(1, 7).GetString());
+
+        Assert.Equal("07392253000105", ws.Cell(2, 1).GetString());
+        Assert.Contains("01/07/2007", ws.Cell(2, 5).GetString());
+        Assert.Equal("Não Existem", ws.Cell(2, 6).GetString());
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

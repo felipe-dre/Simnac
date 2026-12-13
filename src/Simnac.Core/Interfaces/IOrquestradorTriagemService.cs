@@ -26,17 +26,32 @@ public interface IResultadoReceitaParser
 }
 
 /// <summary>
-/// Exporta os resultados consolidados de um lote ou do cache local para CSV ou Excel (.xlsx).
+/// Exporta os resultados consolidados de um lote ou da base de empresas consultadas para CSV ou Excel (.xlsx),
+/// respeitando a seleção personalizada de colunas escolhida pelo usuário.
 /// </summary>
 public interface IExportadorResultadosService
 {
     Task ExportarCsvAsync(
         string caminhoDestino,
         IEnumerable<ItemFilaConsulta> itens,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        ExportacaoColunasConfig? colunas = null);
 
     Task ExportarExcelAsync(
         string caminhoDestino,
         IEnumerable<ItemFilaConsulta> itens,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        ExportacaoColunasConfig? colunas = null);
+
+    Task ExportarBaseCsvAsync(
+        string caminhoDestino,
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default,
+        ExportacaoColunasConfig? colunas = null);
+
+    Task ExportarBaseExcelAsync(
+        string caminhoDestino,
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default,
+        ExportacaoColunasConfig? colunas = null);
 }

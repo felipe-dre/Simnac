@@ -6,59 +6,54 @@
     xmlns:vm="using:Simnac.App.ViewModels"
     Loaded="Page_Loaded">
 
-    <Grid Padding="20,24,20,16" RowDefinitions="Auto,Auto,Auto,*">
-        <!-- Barra de Comando Compacta -->
+    <Grid Padding="24,24,24,18" RowDefinitions="Auto,Auto,Auto,*">
+        <!-- Barra de Comando Clara -->
         <Border
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             CornerRadius="8"
-            Padding="12,8">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+            Padding="14,10">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                 <ComboBox
                     HorizontalAlignment="Stretch"
-                    PlaceholderText="Selecione um lote triado..."
+                    PlaceholderText="Selecione a planilha analisada..."
                     ItemsSource="{x:Bind ViewModel.LotesDisponiveis, Mode=OneWay}"
                     SelectedIndex="{x:Bind ViewModel.IndiceLoteSelecionado, Mode=TwoWay}"
                     SelectionChanged="LoteCombo_SelectionChanged" />
 
-                <Button Grid.Column="1" Content="Iniciar Fila" Style="{StaticResource AccentButtonStyle}" Click="IniciarFila_Click" />
+                <Button Grid.Column="1" Content="Iniciar Consultas" Style="{StaticResource AccentButtonStyle}" Click="IniciarFila_Click" />
                 <Button Grid.Column="2" Content="Pausar" Click="PararFila_Click" />
-                <Button Grid.Column="3" Content="Exportar CSV" Command="{x:Bind ViewModel.ExportarCsvCommand}" />
-                <Button Grid.Column="4" Content="Exportar Excel" Command="{x:Bind ViewModel.ExportarExcelCommand}" />
-
-                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <Border Background="{ThemeResource LayerFillColorAltBrush}" CornerRadius="10" Padding="8,4">
-                        <TextBlock Text="Cookie HTTP 431: Ativo" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </Border>
-                    <Border Background="{ThemeResource LayerFillColorAltBrush}" CornerRadius="10" Padding="8,4">
-                        <TextBlock Text="{x:Bind ViewModel.ResumoCadencia, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </Border>
-                </StackPanel>
+                <Button Grid.Column="3" Content="Exportar Excel" Command="{x:Bind ViewModel.ExportarExcelCommand}" />
+                <Button Grid.Column="4" Content="Exportar CSV" Command="{x:Bind ViewModel.ExportarCsvCommand}" />
             </Grid>
         </Border>
 
-        <!-- Faixa de Progresso -->
-        <StackPanel Grid.Row="1" Margin="2,10,2,8" Spacing="6">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+        <!-- Progresso e Dica de Exportação -->
+        <StackPanel Grid.Row="1" Margin="2,10,2,8" Spacing="4">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="14">
                 <TextBlock Text="{x:Bind ViewModel.ContadorFila, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CnpjAtual, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.StatusMotor, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
             </Grid>
             <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.ProgressoPercentual, Mode=OneWay}" />
+            <TextBlock
+                Text="Dica: você pode pausar e clicar em 'Exportar Excel' a qualquer momento — todos os CNPJs já consultados e os identificados pela base mensal já estarão na planilha."
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 
-        <!-- InfoBar do Modo Copiloto (hCaptcha) -->
+        <!-- Alerta Amigável de Verificação de Segurança (Captcha) -->
         <InfoBar
             Grid.Row="2"
             Margin="0,0,0,8"
             Severity="Warning"
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.AguardandoCaptcha, Mode=OneWay}"
-            Title="Modo Copiloto: validação humana detectada"
-            Message="Resolva o hCaptcha diretamente no navegador abaixo. A fila retomará automaticamente assim que o resultado carregar." />
+            Title="Verificação de segurança solicitada pela Receita"
+            Message="Confirme a verificação diretamente no portal abaixo. Assim que o resultado aparecer, o Simnac continuará a fila automaticamente." />
 
-        <!-- Split 70% WebView2 / 30% Fila ao Vivo -->
+        <!-- Área Principal: Portal da Receita + Lista de Empresas -->
         <Grid Grid.Row="3" ColumnDefinitions="7*,3*" ColumnSpacing="12">
             <Border
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -67,19 +62,17 @@
                 CornerRadius="8">
                 <Grid RowDefinitions="Auto,*">
                     <Grid
-                        Padding="10,6"
+                        Padding="12,8"
                         Background="{ThemeResource LayerFillColorAltBrush}"
-                        ColumnDefinitions="*,Auto,Auto"
+                        ColumnDefinitions="*,Auto"
                         ColumnSpacing="8">
                         <TextBlock
-                            Text="https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21"
-                            FontFamily="Consolas"
-                            FontSize="11"
+                            Text="Portal Oficial da Receita Federal — Consulta Optantes (captura automática de '+ Mais informações')"
+                            FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextTrimming="CharacterEllipsis"
                             VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="WebView2 Nativo" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="scripts/receita_simples.js" FontFamily="Consolas" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="Conexão Direta" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                     </Grid>
                     <WebView2 x:Name="ReceitaWebView" Grid.Row="1" />
                 </Grid>
@@ -93,7 +86,7 @@
                 CornerRadius="8">
                 <Grid RowDefinitions="Auto,*">
                     <Grid Padding="14,10" ColumnDefinitions="*,Auto" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
-                        <TextBlock Text="Fila ao Vivo" FontWeight="SemiBold" />
+                        <TextBlock Text="Empresas na Fila" FontWeight="SemiBold" />
                         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ResumoPendentes, Mode=OneWay}" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </Grid>
                     <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.ItensFilaAoVivo, Mode=OneWay}" SelectionMode="None">

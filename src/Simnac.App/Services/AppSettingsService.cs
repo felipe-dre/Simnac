@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Simnac.Core.Data;
+using Simnac.Core.Models;
 using Simnac.Core.Services;
 
 namespace Simnac.App.Services;
@@ -17,6 +18,7 @@ public sealed class AppUserSettings
     public bool LimparCookieHttp431 { get; set; } = true;
     public bool AlertaSonoroCaptcha { get; set; } = true;
     public string TemaAplicacao { get; set; } = "Default";
+    public ExportacaoColunasConfig ColunasExportacao { get; set; } = new();
 
     public ConsultaQueueSettings ParaQueueSettings() => new()
     {

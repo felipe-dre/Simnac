@@ -10,8 +10,8 @@ using Windows.ApplicationModel.DataTransfer;
 namespace Simnac.App.ViewModels;
 
 /// <summary>
-/// ViewModel da tela de Configurações (padrão Windows 11 Settings: base pública da Receita Federal,
-/// triagem, anti-bloqueio, tema e caminhos locais).
+/// ViewModel da tela de Configurações em Abas:
+/// 1) Geral e Base da Receita; 2) Personalizar Planilha (Colunas do Relatório); 3) Avançado (Opções Técnicas).
 /// Autor: Felipe S — 2026-12-13
 /// </summary>
 public partial class ConfiguracoesViewModel : ObservableObject
@@ -46,7 +46,7 @@ public partial class ConfiguracoesViewModel : ObservableObject
     [ObservableProperty]
     private string _mensagemFeedback = string.Empty;
 
-    // --- Gerenciamento da Base Pública Simples.zip ---
+    // --- Gerenciamento da Base Mensal da Receita (Simples.zip) ---
 
     [ObservableProperty]
     private string _competenciaBaseLocal = "Não baixada";
@@ -74,7 +74,7 @@ public partial class ConfiguracoesViewModel : ObservableObject
     private string _servidorAtivoTexto = "—";
 
     [ObservableProperty]
-    private string _detalhesDownloadTexto = "Clique em 'Verificar e Baixar Base' para buscar a competência mais recente.";
+    private string _detalhesDownloadTexto = "Clique em 'Verificar e Baixar Base' para buscar a competência mais recente da Receita Federal.";
 
     [ObservableProperty]
     private bool _possuiErroBase;
@@ -82,10 +82,103 @@ public partial class ConfiguracoesViewModel : ObservableObject
     [ObservableProperty]
     private string _mensagemErroBase = string.Empty;
 
+    // --- Personalização das Colunas do Relatório (CheckBox usa bool? no WinUI 3) ---
+
+    [ObservableProperty] private bool? _colCnpjCompleto;
+    [ObservableProperty] private bool? _colCnpjBasico;
+    [ObservableProperty] private bool? _colRazaoSocial;
+    [ObservableProperty] private bool? _colSituacaoSimples;
+    [ObservableProperty] private bool? _colSituacaoSimei;
+    [ObservableProperty] private bool? _colResumoIbsCbs;
+    [ObservableProperty] private bool? _colSituacaoIbs;
+    [ObservableProperty] private bool? _colSituacaoCbs;
+    [ObservableProperty] private bool? _colPeriodosAnterioresSimples;
+    [ObservableProperty] private bool? _colPeriodosAnterioresSimei;
+    [ObservableProperty] private bool? _colPeriodosAnterioresIbsCbs;
+    [ObservableProperty] private bool? _colEventosFuturosSimples;
+    [ObservableProperty] private bool? _colEventosFuturosSimei;
+    [ObservableProperty] private bool? _colEventosFuturosIbsCbs;
+    [ObservableProperty] private bool? _colPeriodosMeiTac;
+    [ObservableProperty] private bool? _colOrigemOuSituacao;
+    [ObservableProperty] private bool? _colObservacao;
+    [ObservableProperty] private bool? _colDataAtualizacao;
+
     public bool PodeIniciarDownload => !EmDownloadBase;
 
     public string CaminhoBancoLocal => SimnacStoragePaths.ObterCaminhoBancoCache();
     public string CaminhoPastaLogs => Path.Combine(SimnacStoragePaths.ObterDiretorioDadosUsuario(), "logs");
+
+    public ConfiguracoesViewModel()
+    {
+        CarregarColunas(AppServices.Settings.Atual.ColunasExportacao ?? new ExportacaoColunasConfig());
+    }
+
+    private void CarregarColunas(ExportacaoColunasConfig c)
+    {
+        ColCnpjCompleto = c.IncluirCnpjCompleto;
+        ColCnpjBasico = c.IncluirCnpjBasico;
+        ColRazaoSocial = c.IncluirRazaoSocial;
+        ColSituacaoSimples = c.IncluirSituacaoSimples;
+        ColSituacaoSimei = c.IncluirSituacaoSimei;
+        ColResumoIbsCbs = c.IncluirResumoIbsCbs;
+        ColSituacaoIbs = c.IncluirSituacaoIbs;
+        ColSituacaoCbs = c.IncluirSituacaoCbs;
+        ColPeriodosAnterioresSimples = c.IncluirPeriodosAnterioresSimples;
+        ColPeriodosAnterioresSimei = c.IncluirPeriodosAnterioresSimei;
+        ColPeriodosAnterioresIbsCbs = c.IncluirPeriodosAnterioresIbsCbs;
+        ColEventosFuturosSimples = c.IncluirEventosFuturosSimples;
+        ColEventosFuturosSimei = c.IncluirEventosFuturosSimei;
+        ColEventosFuturosIbsCbs = c.IncluirEventosFuturosIbsCbs;
+        ColPeriodosMeiTac = c.IncluirPeriodosMeiTac;
+        ColOrigemOuSituacao = c.IncluirOrigemOuSituacao;
+        ColObservacao = c.IncluirObservacao;
+        ColDataAtualizacao = c.IncluirDataAtualizacao;
+    }
+
+    private ExportacaoColunasConfig MontarColunasConfig() => new()
+    {
+        IncluirCnpjCompleto = ColCnpjCompleto == true,
+        IncluirCnpjBasico = ColCnpjBasico == true,
+        IncluirRazaoSocial = ColRazaoSocial == true,
+        IncluirSituacaoSimples = ColSituacaoSimples == true,
+        IncluirSituacaoSimei = ColSituacaoSimei == true,
+        IncluirResumoIbsCbs = ColResumoIbsCbs == true,
+        IncluirSituacaoIbs = ColSituacaoIbs == true,
+        IncluirSituacaoCbs = ColSituacaoCbs == true,
+        IncluirPeriodosAnterioresSimples = ColPeriodosAnterioresSimples == true,
+        IncluirPeriodosAnterioresSimei = ColPeriodosAnterioresSimei == true,
+        IncluirPeriodosAnterioresIbsCbs = ColPeriodosAnterioresIbsCbs == true,
+        IncluirEventosFuturosSimples = ColEventosFuturosSimples == true,
+        IncluirEventosFuturosSimei = ColEventosFuturosSimei == true,
+        IncluirEventosFuturosIbsCbs = ColEventosFuturosIbsCbs == true,
+        IncluirPeriodosMeiTac = ColPeriodosMeiTac == true,
+        IncluirOrigemOuSituacao = ColOrigemOuSituacao == true,
+        IncluirObservacao = ColObservacao == true,
+        IncluirDataAtualizacao = ColDataAtualizacao == true
+    };
+
+    [RelayCommand]
+    private void DefinirValidade30() => DiasValidadeCache = 30;
+
+    [RelayCommand]
+    private void DefinirValidade60() => DiasValidadeCache = 60;
+
+    [RelayCommand]
+    private void DefinirValidade90() => DiasValidadeCache = 90;
+
+    [RelayCommand]
+    private void AplicarColunasEssenciais()
+    {
+        CarregarColunas(ExportacaoColunasConfig.CriarPadraoEssencial());
+        MensagemFeedback = "Modelo 'Essencial' selecionado. Clique em 'Salvar Configurações' para aplicar.";
+    }
+
+    [RelayCommand]
+    private void AplicarColunasCompletas()
+    {
+        CarregarColunas(ExportacaoColunasConfig.CriarCompleto());
+        MensagemFeedback = "Todas as colunas selecionadas. Clique em 'Salvar Configurações' para aplicar.";
+    }
 
     public async Task CarregarStatusBaseLocalAsync()
     {
@@ -103,7 +196,7 @@ public partial class ConfiguracoesViewModel : ObservableObject
             bool existeEmDisco = File.Exists(local.CaminhoArquivo);
             CompetenciaBaseLocal = local.Competencia;
             UltimaAtualizacaoBaseTexto = $"{local.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy HH:mm} ({BaseReceitaUpdaterService.FormatarNomeFonte(local.Fonte)})";
-            StatusBaseTexto = existeEmDisco ? "Atualizada (local)" : "Arquivo ausente — baixe novamente";
+            StatusBaseTexto = existeEmDisco ? "Atualizada" : "Arquivo ausente — baixe novamente";
             ServidorAtivoTexto = BaseReceitaUpdaterService.FormatarNomeFonte(local.Fonte);
 
             if (existeEmDisco && string.IsNullOrWhiteSpace(CaminhoBaseSimples))
@@ -178,7 +271,6 @@ public partial class ConfiguracoesViewModel : ObservableObject
             DetalhesDownloadTexto = resultado.Mensagem;
             ForcarNovaAtualizacao = false;
 
-            // Atualiza automaticamente o caminho padrão da base para uso imediato na Triagem Offline.
             CaminhoBaseSimples = reg.CaminhoArquivo;
             AppUserSettings atual = AppServices.Settings.Atual;
             atual.CaminhoBaseSimples = reg.CaminhoArquivo;
@@ -191,17 +283,17 @@ public partial class ConfiguracoesViewModel : ObservableObject
             ProgressoBaseIndeterminado = false;
             ProgressoBasePercentual = 0;
             StatusBaseTexto = "Cancelado";
-            DetalhesDownloadTexto = "Download cancelado pelo operador. Nenhum arquivo parcial foi mantido.";
+            DetalhesDownloadTexto = "Download cancelado. Nenhum arquivo incompleto foi mantido.";
             AppServices.Logger.Info("Download da base Simples.zip cancelado pelo usuário.");
         }
         catch (Exception ex)
         {
             ProgressoBaseIndeterminado = false;
             ProgressoBasePercentual = 0;
-            StatusBaseTexto = "Erro de rede";
+            StatusBaseTexto = "Erro de conexão";
             PossuiErroBase = true;
             MensagemErroBase = $"Não foi possível concluir a atualização da base: {ex.Message}";
-            DetalhesDownloadTexto = "Verifique a conexão de rede ou tente novamente em instantes.";
+            DetalhesDownloadTexto = "Verifique a internet e tente novamente em instantes.";
             AppServices.Logger.Erro("Falha ao atualizar base Simples.zip.", ex);
         }
         finally
@@ -261,12 +353,13 @@ public partial class ConfiguracoesViewModel : ObservableObject
             ConsultarNaoEncontradosNaBaseOffline = ConsultarNaoEncontrados,
             LimparCookieHttp431 = LimparCookieHttp431,
             AlertaSonoroCaptcha = AlertaSonoroCaptcha,
-            TemaAplicacao = tema
+            TemaAplicacao = tema,
+            ColunasExportacao = MontarColunasConfig()
         };
 
         AppServices.Settings.Salvar(novo);
         AppServices.AplicarTemaCallback?.Invoke(AppServices.ConverterTema(tema));
-        MensagemFeedback = "Configurações salvas. As alterações serão aplicadas no próximo lote.";
+        MensagemFeedback = "Configurações e colunas do relatório salvas com sucesso!";
     }
 
     private void CopiarParaAreaTransferencia(string texto)

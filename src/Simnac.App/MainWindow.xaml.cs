@@ -81,6 +81,7 @@ public sealed partial class MainWindow : Window
             "triagem" => typeof(TriagemPage),
             "motor" => typeof(MotorWebViewPage),
             "cache" => typeof(CachePage),
+            "ajuda" => typeof(AjudaPage),
             "configuracoes" => typeof(ConfiguracoesPage),
             _ => null
         };

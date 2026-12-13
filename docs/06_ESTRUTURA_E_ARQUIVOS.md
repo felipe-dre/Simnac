@@ -87,6 +87,8 @@ Contém entidades de domínio, enums e regras de normalização de CNPJ.
 | `RegistroSimplesOffline.cs` | Record `RegistroSimplesOffline` e método `ClassificarStatus()`. | Modela uma linha da base pública `Simples.zip` e decide se a empresa é `OptanteSimples`, `NaoOptante` ou `Mei`. |
 | `RegistroCacheEmpresa.cs` | Records `RegistroCacheEmpresa` (com `EstaValido`), `LoteProcessamento`, `ItemFilaConsulta`, `ResumoTriagemLote` e `ResultadoConsultaPortal`. | Estrutura os dados persistidos no SQLite, itens da fila web e resumos exibidos na UI. |
 | `BaseReceitaModels.cs` | Enum `FonteBaseReceita` e records `BaseReceitaDisponivel`, `RegistroBaseReceitaLocal`, `BaseDownloadProgress`, `ResultadoVerificacaoBase` e `ResultadoAtualizacaoBase`. | Modela a descoberta, progresso de streaming e controle de versão da base `Simples.zip`. |
+| `DetalhesConsultaPortal.cs` | Record `DetalhesConsultaPortal` com serialização JSON compacta para `detalhes_json`. | Armazena textos completos de Simples, SIMEI, IBS, CBS, Períodos Anteriores, Eventos Futuros e MEI TAC (`+ Mais informações`). |
+| `ExportacaoColunasConfig.cs` | Classe `ExportacaoColunasConfig` com presets `CriarPadraoEssencial` e `CriarCompleto`. | Controla quais colunas o usuário deseja incluir nas planilhas Excel e CSV exportadas. |
 
 ### `src/Simnac.Core/Interfaces/`
 Contém os contratos que desacoplam o núcleo da camada de interface WinUI 3.
@@ -167,7 +169,8 @@ Páginas XAML (`Microsoft.UI.Xaml.Controls.Page`) e code-behind mínimo.
 | `TriagemPage.xaml` / `.cs` | Formulário de seleção de lote e base RFB, `NumberBox`, `ToggleSwitch`, `ProgressRing` e resumo de redução. | Tela de execução da triagem offline (Camadas 1 e 2). |
 | `MotorWebViewPage.xaml` / `.cs` | Barra de controle de fila, `ProgressBar`, `InfoBar` de Modo Copiloto, botões de exportação e componente `<WebView2 />`. | Tela operacional de consulta ao vivo na Receita Federal (Camada 3). |
 | `CachePage.xaml` / `.cs` | Barra de pesquisa e lista de empresas armazenadas no SQLite. | Tela de consulta e auditoria da base local. |
-| `ConfiguracoesPage.xaml` / `.cs` | Cartões de configuração de triagem, cadência WebView2, tema e caminhos locais. | Tela de preferências do aplicativo. |
+| `ConfiguracoesPage.xaml` / `.cs` | Configurações centralizadas em 3 abas (`Pivot`): Geral e Base Mensal, Personalizar Planilha (colunas do relatório) e Avançado. | Tela de gestão da base `Simples.zip`, personalização de exportação e preferências técnicas. |
+| `AjudaPage.xaml` / `.cs` | Guia didático passo a passo voltado para usuários de contabilidade (sem jargões de TI). | Explica o fluxo em 4 passos, a lógica do `Simples.zip`, IBS/CBS, verificação de segurança e personalização de planilhas. |
 
 ---
 

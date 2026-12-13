@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS empresas_cache (
     status_ibs_cbs INTEGER NOT NULL,
     origem INTEGER NOT NULL,
     ultima_verificacao_utc TEXT NOT NULL,
-    observacao TEXT NULL
+    observacao TEXT NULL,
+    detalhes_json TEXT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_empresas_cache_basico ON empresas_cache (cnpj_basico);
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS itens_fila (
     tentativas INTEGER NOT NULL DEFAULT 0,
     mensagem_erro TEXT NULL,
     atualizado_em_utc TEXT NOT NULL,
+    detalhes_json TEXT NULL,
     FOREIGN KEY (lote_id) REFERENCES lotes(id) ON DELETE CASCADE
 );
 
@@ -98,6 +100,10 @@ CREATE TABLE IF NOT EXISTS base_rfb_versoes (
 CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (baixado_em_utc DESC);";
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+        // Migração segura para bancos SQLite já criados em versões anteriores sem a coluna detalhes_json.
+        await GarantirColunaExisteAsync(connection, "empresas_cache", "detalhes_json", "TEXT NULL", cancellationToken);
+        await GarantirColunaExisteAsync(connection, "itens_fila", "detalhes_json", "TEXT NULL", cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<string, RegistroCacheEmpresa>> ObterCachePorCnpjsAsync(
@@ -125,7 +131,7 @@ CREATE INDEX IF NOT EXISTS idx_base_rfb_versoes_baixado ON base_rfb_versoes (bai
 
             await using var cmd = connection.CreateCommand();
             cmd.CommandText = $@"
-SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao
+SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao, detalhes_json
 FROM empresas_cache
 WHERE cnpj_completo IN ({placeholders});";
 
@@ -157,7 +163,7 @@ WHERE cnpj_completo IN ({placeholders});";
         if (string.IsNullOrWhiteSpace(filtroTexto))
         {
             cmd.CommandText = @"
-SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao
+SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao, detalhes_json
 FROM empresas_cache
 ORDER BY ultima_verificacao_utc DESC
 LIMIT $limite;";
@@ -165,7 +171,7 @@ LIMIT $limite;";
         else
         {
             cmd.CommandText = @"
-SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao
+SELECT cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao, detalhes_json
 FROM empresas_cache
 WHERE cnpj_completo LIKE $filtro OR cnpj_basico LIKE $filtro OR COALESCE(razao_social, '') LIKE $filtro
 ORDER BY ultima_verificacao_utc DESC
@@ -195,9 +201,9 @@ LIMIT $limite;";
         cmd.Transaction = transaction;
         cmd.CommandText = @"
 INSERT INTO empresas_cache (
-    cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao
+    cnpj_completo, cnpj_basico, razao_social, status_simples, status_ibs_cbs, origem, ultima_verificacao_utc, observacao, detalhes_json
 ) VALUES (
-    $cnpj_completo, $cnpj_basico, $razao_social, $status_simples, $status_ibs_cbs, $origem, $ultima_verificacao_utc, $observacao
+    $cnpj_completo, $cnpj_basico, $razao_social, $status_simples, $status_ibs_cbs, $origem, $ultima_verificacao_utc, $observacao, $detalhes_json
 )
 ON CONFLICT(cnpj_completo) DO UPDATE SET
     cnpj_basico = excluded.cnpj_basico,
@@ -206,7 +212,8 @@ ON CONFLICT(cnpj_completo) DO UPDATE SET
     status_ibs_cbs = excluded.status_ibs_cbs,
     origem = excluded.origem,
     ultima_verificacao_utc = excluded.ultima_verificacao_utc,
-    observacao = excluded.observacao;";
+    observacao = excluded.observacao,
+    detalhes_json = COALESCE(excluded.detalhes_json, empresas_cache.detalhes_json);";
 
         SqliteParameter pCnpj = cmd.Parameters.Add("$cnpj_completo", SqliteType.Text);
         SqliteParameter pBasico = cmd.Parameters.Add("$cnpj_basico", SqliteType.Text);
@@ -216,6 +223,7 @@ ON CONFLICT(cnpj_completo) DO UPDATE SET
         SqliteParameter pOrigem = cmd.Parameters.Add("$origem", SqliteType.Integer);
         SqliteParameter pData = cmd.Parameters.Add("$ultima_verificacao_utc", SqliteType.Text);
         SqliteParameter pObs = cmd.Parameters.Add("$observacao", SqliteType.Text);
+        SqliteParameter pDetalhes = cmd.Parameters.Add("$detalhes_json", SqliteType.Text);
 
         foreach (RegistroCacheEmpresa registro in registros)
         {
@@ -228,6 +236,7 @@ ON CONFLICT(cnpj_completo) DO UPDATE SET
             pOrigem.Value = (int)registro.Origem;
             pData.Value = registro.UltimaVerificacaoUtc.ToString("O", CultureInfo.InvariantCulture);
             pObs.Value = (object?)registro.Observacao ?? DBNull.Value;
+            pDetalhes.Value = (object?)DetalhesConsultaPortal.SerializarJson(registro.Detalhes) ?? DBNull.Value;
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -270,9 +279,9 @@ SELECT last_insert_rowid();";
             itemCmd.Transaction = transaction;
             itemCmd.CommandText = @"
 INSERT INTO itens_fila (
-    lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc
+    lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc, detalhes_json
 ) VALUES (
-    $lote_id, $cnpj, $basico, $razao, $status_fila, $status_simples, $status_ibs, $tentativas, $erro, $atualizado
+    $lote_id, $cnpj, $basico, $razao, $status_fila, $status_simples, $status_ibs, $tentativas, $erro, $atualizado, $detalhes_json
 );";
 
             SqliteParameter pLote = itemCmd.Parameters.Add("$lote_id", SqliteType.Integer);
@@ -285,6 +294,7 @@ INSERT INTO itens_fila (
             SqliteParameter pTentativas = itemCmd.Parameters.Add("$tentativas", SqliteType.Integer);
             SqliteParameter pErro = itemCmd.Parameters.Add("$erro", SqliteType.Text);
             SqliteParameter pAtualizado = itemCmd.Parameters.Add("$atualizado", SqliteType.Text);
+            SqliteParameter pDetalhesItem = itemCmd.Parameters.Add("$detalhes_json", SqliteType.Text);
 
             foreach (ItemFilaConsulta item in itens)
             {
@@ -299,6 +309,7 @@ INSERT INTO itens_fila (
                 pTentativas.Value = item.Tentativas;
                 pErro.Value = (object?)item.MensagemErro ?? DBNull.Value;
                 pAtualizado.Value = item.AtualizadoEmUtc.ToString("O", CultureInfo.InvariantCulture);
+                pDetalhesItem.Value = (object?)DetalhesConsultaPortal.SerializarJson(item.Detalhes) ?? DBNull.Value;
 
                 await itemCmd.ExecuteNonQueryAsync(cancellationToken);
             }
@@ -350,7 +361,7 @@ LIMIT $limite;";
         if (filtroStatus.HasValue)
         {
             cmd.CommandText = @"
-SELECT id, lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc
+SELECT id, lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc, detalhes_json
 FROM itens_fila
 WHERE lote_id = $lote_id AND status_fila = $status
 ORDER BY id ASC;";
@@ -359,7 +370,7 @@ ORDER BY id ASC;";
         else
         {
             cmd.CommandText = @"
-SELECT id, lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc
+SELECT id, lote_id, cnpj_completo, cnpj_basico, razao_social, status_fila, status_simples, status_ibs_cbs, tentativas, mensagem_erro, atualizado_em_utc, detalhes_json
 FROM itens_fila
 WHERE lote_id = $lote_id
 ORDER BY id ASC;";
@@ -381,7 +392,8 @@ ORDER BY id ASC;";
                 StatusIbsCbs: (StatusRegimeIbsCbs)reader.GetInt32(7),
                 Tentativas: reader.GetInt32(8),
                 MensagemErro: reader.IsDBNull(9) ? null : reader.GetString(9),
-                AtualizadoEmUtc: DateTimeOffset.Parse(reader.GetString(10), CultureInfo.InvariantCulture)));
+                AtualizadoEmUtc: DateTimeOffset.Parse(reader.GetString(10), CultureInfo.InvariantCulture),
+                Detalhes: reader.IsDBNull(11) ? null : DetalhesConsultaPortal.DesserializarJson(reader.GetString(11))));
         }
 
         return itens;
@@ -394,7 +406,8 @@ ORDER BY id ASC;";
         StatusRegimeIbsCbs statusIbsCbs,
         int tentativas,
         string? mensagemErro,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        DetalhesConsultaPortal? detalhes = null)
     {
         await using var connection = await AbrirConexaoAsync(cancellationToken);
         await using var cmd = connection.CreateCommand();
@@ -405,7 +418,8 @@ SET status_fila = $status_fila,
     status_ibs_cbs = $status_ibs,
     tentativas = $tentativas,
     mensagem_erro = $erro,
-    atualizado_em_utc = $atualizado
+    atualizado_em_utc = $atualizado,
+    detalhes_json = COALESCE($detalhes_json, detalhes_json)
 WHERE id = $id;";
 
         cmd.Parameters.AddWithValue("$id", itemId);
@@ -415,6 +429,7 @@ WHERE id = $id;";
         cmd.Parameters.AddWithValue("$tentativas", tentativas);
         cmd.Parameters.AddWithValue("$erro", (object?)mensagemErro ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$atualizado", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$detalhes_json", (object?)DetalhesConsultaPortal.SerializarJson(detalhes) ?? DBNull.Value);
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -484,6 +499,37 @@ SELECT last_insert_rowid();";
         return connection;
     }
 
+    private static async Task GarantirColunaExisteAsync(
+        SqliteConnection connection,
+        string tabela,
+        string coluna,
+        string definicaoSql,
+        CancellationToken cancellationToken)
+    {
+        await using var checkCmd = connection.CreateCommand();
+        checkCmd.CommandText = $"PRAGMA table_info({tabela});";
+
+        bool existe = false;
+        await using (var reader = await checkCmd.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (string.Equals(reader.GetString(1), coluna, StringComparison.OrdinalIgnoreCase))
+                {
+                    existe = true;
+                    break;
+                }
+            }
+        }
+
+        if (!existe)
+        {
+            await using var alterCmd = connection.CreateCommand();
+            alterCmd.CommandText = $"ALTER TABLE {tabela} ADD COLUMN {coluna} {definicaoSql};";
+            await alterCmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
     private static RegistroCacheEmpresa LerRegistroCache(SqliteDataReader reader)
     {
         return new RegistroCacheEmpresa(
@@ -494,6 +540,7 @@ SELECT last_insert_rowid();";
             StatusIbsCbs: (StatusRegimeIbsCbs)reader.GetInt32(4),
             Origem: (OrigemResultado)reader.GetInt32(5),
             UltimaVerificacaoUtc: DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture),
-            Observacao: reader.IsDBNull(7) ? null : reader.GetString(7));
+            Observacao: reader.IsDBNull(7) ? null : reader.GetString(7),
+            Detalhes: reader.IsDBNull(8) ? null : DetalhesConsultaPortal.DesserializarJson(reader.GetString(8)));
     }
 }

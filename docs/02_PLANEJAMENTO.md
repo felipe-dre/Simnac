@@ -13,42 +13,51 @@
 
 ---
 
-## Plano Ativo — Etapa C.1: Descoberta Automática, Download Resiliente e Controle de Versão do `Simples.zip`
+## Plano Ativo — Fase 6: Experiência Contábil Intuitiva, Extração "+ Mais informações" e Relatórios Personalizáveis
 
 **Autor:** [Felipe S] — 2026-12-13
 
 ### Escopo
-1. **Camada Core (`Simnac.Core`, `net8.0` multiplataforma):**
-   - Novos modelos em `Models/BaseReceitaModels.cs`: `FonteBaseReceita`, `BaseReceitaDisponivel`, `RegistroBaseReceitaLocal`, `BaseDownloadProgress`, `ResultadoVerificacaoBase` e `ResultadoAtualizacaoBase`.
-   - Novo contrato em `Interfaces/IBaseReceitaUpdaterService.cs` e extensão de `ICacheRepository` (`ObterUltimaBaseReceitaAsync` e `SalvarBaseReceitaAsync`) com nova tabela `base_rfb_versoes` em `SqliteCacheRepository.cs`.
-   - Novo método em `SimnacStoragePaths.cs` para resolver `%LOCALAPPDATA%\Simnac\base_rfb\Simples.zip`.
-   - Novo serviço `Services/BaseReceitaUpdaterService.cs`:
-     - Parser de índice HTML da Receita Federal (`AAAA-MM/`) e do mirror Casa dos Dados (`AAAA-MM-DD/`), normalizando a competência canônica em `AAAA-MM`.
-     - Política de retentativas leves + fallback automático para o mirror em caso de erro HTTP, timeout ou falha de rede.
-     - Download via streaming (`HttpCompletionOption.ResponseHeadersRead`, buffer 80 KB) para `Simples.zip.part`, validação de integridade ZIP (`ZipFile.OpenRead`) antes do rename atômico para `Simples.zip`, suporte a `CancellationToken` (com descarte seguro do `.part`) e reporte contínuo via `IProgress<BaseDownloadProgress>`.
-     - Bloqueio de download redundante quando a competência online já está registrada no SQLite e íntegra em disco (exceto quando `forcarAtualizacao = true`).
-2. **Camada de Testes (`Simnac.Tests`, `net8.0`):**
-   - Novo arquivo `tests/Simnac.Tests/BaseReceitaUpdaterServiceTests.cs` com `HttpMessageHandler` mockado cobrindo parser RFB/Casa dos Dados, fallback automático, bloqueio de download redundante, atualização forçada e cancelamento com limpeza de `.part`.
-3. **Camada de Interface (`Simnac.App`, WinUI 3 estrito):**
-   - Card completo de gerenciamento da Base Receita Federal em `ConfiguracoesPage.xaml` / `ConfiguracoesViewModel.cs` (competência atual, data, status, `ProgressBar` com MB/%/servidor/velocidade, botões "Verificar e Baixar Base", opção discreta "Forçar re-download" e "Cancelar", e tratamento amigável de erros de rede).
-   - Integração automática com `AppUserSettings.CaminhoBaseSimples` e atalho de status na `TriagemPage.xaml` / `TriagemViewModel.cs`.
+1. **Extração Completa (`+ Mais informações`) e Correção do Parser IBS/CBS (`Simnac.Core` + `scripts/`):**
+   - Atualizar `scripts/selectors.json` e `scripts/receita_simples.js` com `expandMoreInfo(config)` para clicar automaticamente no botão **`+ Mais informações`** na tela de resultado da Receita antes da leitura do texto.
+   - Atualizar `ReceitaWebViewService.cs` para expandir `+ Mais informações` e persistir todos os detalhes estruturados (`DetalhesConsultaPortal`) em `empresas_cache` e `itens_fila`.
+   - Refatorar `ResultadoReceitaParser.cs` com base no HTML/texto real da Receita Federal:
+     - Corrigir a classificação de IBS e CBS lendo `Situação no Regime Regular do IBS:` e `Situação no Regime Regular da CBS:` separadamente (evitando falso positivo quando ambos constam como `Não optante`).
+     - Extrair `SituacaoSimplesTexto`, `SituacaoSimeiTexto`, `SituacaoIbsTexto`, `SituacaoCbsTexto`, `PeriodosAnterioresSimples`, `PeriodosAnterioresSimei`, `PeriodosAnterioresIbsCbs`, `EventosFuturosSimples`, `EventosFuturosSimei`, `EventosFuturosIbsCbs` e `PeriodosMeiTac`.
+   - Migração segura e retrocompatível do schema SQLite (`ALTER TABLE ... ADD COLUMN` condicional em `SqliteCacheRepository.InicializarAsync`) preservando bancos já existentes.
+2. **Exportação Personalizável de Lotes e da Base Consultada (`Simnac.Core` + `Simnac.App`):**
+   - Criar `ExportacaoColunasConfig` (persistido em `AppUserSettings` / `settings.json`) permitindo ao usuário escolher exatamente quais colunas gerar no Excel (`.xlsx`) e no CSV.
+   - Expandir `ExportadorResultadosService` para exportar tanto lotes (`ItemFilaConsulta`) quanto a base de empresas consultadas — **completa ou apenas os registros filtrados** (`RegistroCacheEmpresa`), traduzindo todos os status para português claro.
+3. **Redesign Didático Voltado para Contabilidade (Zero Jargão Técnico) + Centralização (`Simnac.App`):**
+   - **Menu lateral limpo e intuitivo:** *Visão Geral*, *1. Analisar Planilha*, *2. Consultar na Receita*, *Empresas Consultadas*, *Ajuda* e *Configurações*.
+   - **Centralização simétrica em todas as telas com rolagem:** encapsular conteúdo em `<Grid Padding="32,24,32,32">` dentro do `<ScrollViewer HorizontalScrollMode="Disabled">` com `MaxWidth` centralizado, corrigindo definitivamente o deslocamento à direita na tela de Configurações.
+   - **Configurações em Abas (`Pivot`):**
+     - *Geral e Base Mensal* (atualização `Simples.zip`, validade das consultas, empresas novas, tema);
+     - *Personalizar Planilha* (seleção das colunas do relatório + presets "Essencial" e "Completo");
+     - *Avançado* (intervalo entre consultas, limpeza de sessão, alerta sonoro, escolha manual do arquivo e pastas locais).
+   - **Fluxo guiado em linguagem contábil:**
+     - Em *Analisar Planilha*: passo 1 (status da base mensal da Receita + alerta se desatualizada), passo 2 (subir planilha Excel/CSV), passo 3 (frase didática: *"Você importou X CNPJs: Y já foram identificados pela base mensal / histórico e Z serão consultados no portal"* + botão direto para iniciar consulta ou já exportar o lote).
+     - Em *Consultar na Receita*: botões claros de Iniciar, Pausar e Exportar Excel/CSV (deixando claro que é possível exportar mesmo pausando), sem jargões técnicos (`WebView2`, `HTTP 431`, `jitter`, `scripts/...`).
+     - Em *Empresas Consultadas*: filtros contábeis claros + botões **Exportar Filtradas (Excel)** e **Exportar Base Completa (Excel)**.
+     - Nova tela **Ajuda (`AjudaPage.xaml`)**: guia passo a passo explicando como usar o Simnac, a lógica da base mensal da Receita (`Simples.zip`), o significado de IBS/CBS e o que fazer quando surgir verificação de segurança.
+4. **Testes Unitários (`Simnac.Tests`):**
+   - Atualizar e expandir `ResultadoReceitaParserTests.cs`, `ExportadorResultadosServiceTests.cs` e `SqliteCacheRepositoryTests.cs` cobrindo o texto real da Receita com `+ Mais informações`, IBS/CBS `Não optante` vs `Optante` e exportação com colunas personalizadas + base filtrada.
 
 ### Arquivos Impactados
-- `src/Simnac.Core/Models/BaseReceitaModels.cs` (novo)
-- `src/Simnac.Core/Interfaces/IBaseReceitaUpdaterService.cs` (novo)
-- `src/Simnac.Core/Interfaces/ICacheRepository.cs`
-- `src/Simnac.Core/Data/SimnacStoragePaths.cs`
+- `scripts/selectors.json`, `scripts/receita_simples.js`
+- `src/Simnac.Core/Models/RegistroCacheEmpresa.cs`, `src/Simnac.Core/Models/DetalhesConsultaPortal.cs` (novo), `src/Simnac.Core/Models/ExportacaoColunasConfig.cs` (novo)
+- `src/Simnac.Core/Interfaces/ICacheRepository.cs`, `src/Simnac.Core/Interfaces/IOrquestradorTriagemService.cs`
 - `src/Simnac.Core/Data/SqliteCacheRepository.cs`
-- `src/Simnac.Core/Services/BaseReceitaUpdaterService.cs` (novo)
-- `tests/Simnac.Tests/BaseReceitaUpdaterServiceTests.cs` (novo)
-- `src/Simnac.App/Services/AppServices.cs`
-- `src/Simnac.App/ViewModels/ConfiguracoesViewModel.cs` e `src/Simnac.App/Views/ConfiguracoesPage.xaml` / `.cs`
-- `src/Simnac.App/ViewModels/TriagemViewModel.cs` e `src/Simnac.App/Views/TriagemPage.xaml` / `.cs`
+- `src/Simnac.Core/Services/ResultadoReceitaParser.cs`, `src/Simnac.Core/Services/ExportadorResultadosService.cs`, `src/Simnac.Core/Services/OrquestradorTriagemService.cs`
+- `src/Simnac.App/Services/AppSettingsService.cs`, `src/Simnac.App/Services/ReceitaWebViewService.cs`
+- `src/Simnac.App/MainWindow.xaml` / `.cs`
+- `src/Simnac.App/Views/` e `ViewModels/`: `DashboardPage`, `TriagemPage`, `MotorWebViewPage`, `CachePage`, `ConfiguracoesPage`, `AjudaPage` (nova)
+- `tests/Simnac.Tests/ResultadoReceitaParserTests.cs`, `ExportadorResultadosServiceTests.cs`, `SqliteCacheRepositoryTests.cs`
 
 ### Critérios de Aceite
-- `dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release` passando 100% (incluindo todos os novos cenários mockados).
+- `dotnet test tests/Simnac.Tests/Simnac.Tests.csproj -c Release` passando 100%.
 - `dotnet build src/Simnac.App/Simnac.App.csproj -c Release -p:Platform=x64 -r win-x64` com 0 erros e 0 avisos.
-- Documentação em `docs/` atualizada com autoria de `[Felipe S]`.
+- Telas centralizadas, linguagem sem jargão técnico nas telas principais, configurações em abas com personalização de colunas e captura completa de `+ Mais informações`.
 
 ---
 

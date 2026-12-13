@@ -1,33 +1,36 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updatedAt": "2026-12-13",
   "author": "Felipe S",
-  "portalUrl": "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21",
+  "portalUrl": "https://consopt.www8.receita.fazenda.gov.br/consultaoptantes",
   "cookieToClear": {
     "name": ".AspNetCore.Mvc.CookieTempDataProvider",
     "reason": "Evita o acúmulo de cabeçalhos entre consultas sequenciais que provoca HTTP 431 (Request Header Fields Too Large)."
   },
   "selectors": {
-    "iframeConsulta": "iframe[src*='ConsultaOptantes'], iframe#frame, iframe",
-    "cnpjInput": "input[name*='Cnpj'], input[id*='Cnpj'], input[placeholder*='CNPJ']",
-    "submitButton": "button[type='submit'], input[type='submit'], button.btn-success",
+    "iframeConsulta": "iframe[src*='ConsultaOptantes'], iframe#frame",
+    "cnpjInput": "#Cnpj, input[name='Cnpj'], input[id*='Cnpj']",
+    "submitButton": "#consultarForm button.btn-verde, button.btn-verde, #consultarForm button, button[type='submit']",
+    "maisInformacoesButton": "#btnMaisInformacoes, button[id*='Mais'], button[onclick*='Mais'], a[id*='Mais']",
     "captchaContainers": [
-      "iframe[src*='hcaptcha.com']",
-      ".h-captcha",
-      "div[data-sitekey]",
-      "#captcha"
+      "iframe[src*='hcaptcha.com'][src*='challenge']",
+      "iframe[src*='newassets.hcaptcha.com']",
+      "iframe[title*='hCaptcha']",
+      "iframe[title*='desafio']"
     ],
-    "resultPanel": "#conteudo, .panel-body, .card-body, main",
-    "errorAlert": ".alert-danger, .validation-summary-errors, .erro"
+    "resultPanel": "#conteudo, .panel-body, .card-body, main, body",
+    "errorAlert": ".alert-danger, .validation-summary-errors, .field-validation-error, .erro"
   },
   "textMarkers": {
     "simplesOptante": [
       "Optante pelo Simples Nacional",
-      "É optante pelo Simples Nacional"
+      "É optante pelo Simples Nacional",
+      "Situação no Simples Nacional"
     ],
     "simplesNaoOptante": [
       "NÃO optante pelo Simples Nacional",
-      "Não optante pelo Simples Nacional"
+      "Não optante pelo Simples Nacional",
+      "CNPJ não encontrado"
     ],
     "ibsCbsRegimeRegular": [
       "IBS",

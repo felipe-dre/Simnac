@@ -93,7 +93,8 @@ public sealed class OrquestradorTriagemService : IOrquestradorTriagemService
                     StatusIbsCbs: cache.StatusIbsCbs,
                     Tentativas: 0,
                     MensagemErro: null,
-                    AtualizadoEmUtc: agoraUtc));
+                    AtualizadoEmUtc: agoraUtc,
+                    Detalhes: cache.Detalhes));
                 continue;
             }
 

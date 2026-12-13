@@ -121,3 +121,14 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 - Habilitado `<EnableMsixTooling>true</EnableMsixTooling>` em `src/Simnac.App/Simnac.App.csproj` e `SqliteConnection.ClearAllPools()` nos testes SQLite para compatibilidade plena no Windows.
 - Gerados `simnac.ico` e `simnac-icon.png` a partir de `design/interface/Logos/Icone.png` e aplicados ao `.exe`, janela e `NavigationView`.
 - Corrigidos `NumberBox` (`SpinButtonPlacementMode="Inline"`), corte horizontal em `ConfiguracoesPage.xaml`, subtítulo truncado em `MainWindow.xaml` e URL oficial HTTPS da Receita Federal (`https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21`).
+
+---
+
+## Etapas C.1 e D — Atualizador Automático do `Simples.zip` e Calibração WebView2 (Concluídas em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Criado `BaseReceitaUpdaterService` com descoberta dinâmica de competência na Receita Federal (`AAAA-MM/`) e fallback automático para Mirror Casa dos Dados (`AAAA-MM-DD/`), streaming de 80 KB para `.part`, validação ZIP, troca atômica e controle de versão na tabela SQLite `base_rfb_versoes`.
+- Criados testes unitários mockados em `BaseReceitaUpdaterServiceTests.cs` (21/21 passando).
+- Calibrados `scripts/selectors.json` e `scripts/receita_simples.js` para navegar diretamente em `https://consopt.www8.receita.fazenda.gov.br/consultaoptantes`, com seletores reais (`#Cnpj`, `#consultarForm button.btn-verde`) e detecção visual precisa do desafio hCaptcha.

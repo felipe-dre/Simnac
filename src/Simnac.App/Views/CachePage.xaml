@@ -6,17 +6,31 @@
     xmlns:vm="using:Simnac.App.ViewModels"
     Loaded="Page_Loaded">
 
-    <Grid Padding="28,32,28,20" RowDefinitions="Auto,Auto,*">
-        <StackPanel Spacing="4">
-            <TextBlock Text="Base e Cache Local (SQLite)" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock
-                Text="{x:Bind ViewModel.ResumoCache, Mode=OneWay}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
+    <Grid Padding="32,28,32,20" RowDefinitions="Auto,Auto,Auto,*">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Empresas Consultadas" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.ResumoCache, Mode=OneWay}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                Content="Exportar Filtradas (Excel)"
+                VerticalAlignment="Center"
+                Command="{x:Bind ViewModel.ExportarFiltradasExcelCommand}" />
+            <Button
+                Grid.Column="2"
+                Content="Exportar Base Completa (Excel)"
+                Style="{StaticResource AccentButtonStyle}"
+                VerticalAlignment="Center"
+                Command="{x:Bind ViewModel.ExportarBaseCompletaExcelCommand}" />
+        </Grid>
 
         <Border
             Grid.Row="1"
-            Margin="0,14,0,12"
+            Margin="0,14,0,8"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
@@ -24,32 +38,39 @@
             Padding="12">
             <Grid ColumnDefinitions="2*,Auto,Auto" ColumnSpacing="12">
                 <TextBox
-                    PlaceholderText="CNPJ completo, CNPJ básico ou Razão Social..."
+                    PlaceholderText="Buscar por CNPJ ou Razão Social..."
                     Text="{x:Bind ViewModel.FiltroBusca, Mode=TwoWay}" />
 
                 <ComboBox
                     Grid.Column="1"
-                    Width="220"
+                    Width="250"
                     SelectedIndex="{x:Bind ViewModel.IndiceFiltroChip, Mode=TwoWay}"
                     SelectionChanged="Filtro_SelectionChanged">
-                    <ComboBoxItem Content="Todos" />
+                    <ComboBoxItem Content="Todas as empresas" />
                     <ComboBoxItem Content="Simples + IBS/CBS Regular" />
-                    <ComboBoxItem Content="Simples Padrão" />
-                    <ComboBoxItem Content="Não Optante" />
-                    <ComboBoxItem Content="MEI" />
-                    <ComboBoxItem Content="Vencidos" />
+                    <ComboBoxItem Content="Simples (Recolhimento no Simples)" />
+                    <ComboBoxItem Content="Não Optantes" />
+                    <ComboBoxItem Content="MEI (SIMEI)" />
+                    <ComboBoxItem Content="Consultas antigas (revisar)" />
                 </ComboBox>
 
                 <Button
                     Grid.Column="2"
-                    Content="Pesquisar"
+                    Content="Filtrar"
                     Style="{StaticResource AccentButtonStyle}"
                     Command="{x:Bind ViewModel.CarregarCommand}" />
             </Grid>
         </Border>
 
-        <Border
+        <TextBlock
             Grid.Row="2"
+            Margin="2,0,0,8"
+            Text="{x:Bind ViewModel.MensagemExportacao, Mode=OneWay}"
+            Style="{StaticResource CaptionTextBlockStyle}"
+            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+
+        <Border
+            Grid.Row="3"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
@@ -58,14 +79,14 @@
                 <Grid
                     Padding="16,10"
                     Background="{ThemeResource LayerFillColorAltBrush}"
-                    ColumnDefinitions="145,2*,120,135,115,125,95"
+                    ColumnDefinitions="140,2*,170,180,120,120,90"
                     ColumnSpacing="10">
-                    <TextBlock Text="CNPJ Completo" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="CNPJ" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Column="1" Text="Razão Social" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Column="2" Text="Simples" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="Simples Nacional" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Column="3" Text="Regime IBS/CBS" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Column="4" Text="Origem" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Grid.Column="5" Text="Verificação" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Grid.Column="5" Text="Consultado em" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Column="6" Text="Validade" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                 </Grid>
 
@@ -73,11 +94,11 @@
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:CacheDisplayItem">
                             <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="4,10">
-                                <Grid ColumnDefinitions="145,2*,120,135,115,125,95" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="140,2*,170,180,120,120,90" ColumnSpacing="10">
                                     <TextBlock Text="{x:Bind CnpjCompleto}" FontFamily="Consolas" FontWeight="SemiBold" />
                                     <TextBlock Grid.Column="1" Text="{x:Bind RazaoSocial}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="2" Text="{x:Bind StatusSimples}" />
-                                    <TextBlock Grid.Column="3" Text="{x:Bind StatusIbsCbs}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind StatusSimples}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Text="{x:Bind StatusIbsCbs}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="4" Text="{x:Bind Origem}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Grid.Column="5" Text="{x:Bind UltimaVerificacao}" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Grid.Column="6" Text="{x:Bind ValidadeTexto}" FontFamily="Consolas" HorizontalAlignment="Right" />

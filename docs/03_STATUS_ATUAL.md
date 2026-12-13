@@ -7,18 +7,27 @@
 
 ## Fase Atual
 
-**Etapa A (Validação de Build e Testes no Windows) concluída** → Próxima etapa: **Etapa B (Validação visual das 5 telas WinUI 3) e Etapa C/D (Triagem real com `Simples.zip` e calibração do Motor WebView2 no portal da Receita)**.
+**Fase 6 (Experiência Contábil Intuitiva, Extração `+ Mais informações`, Configurações em Abas e Relatórios Personalizáveis) concluída** → Pronto para validação ao vivo no Windows Pessoal e empacotamento portátil (Etapa E).
 
 ---
 
 ## Em Andamento
 
-- Validação ao vivo no Windows Pessoal (`docs/07_GUIA_CONTINUIDADE_WINDOWS.md`).
+- Validação final ao vivo e publicação portátil (`docs/07_GUIA_CONTINUIDADE_WINDOWS.md`).
 
 ---
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-13) — Fase 6 (UX Contábil, Extração `+ Mais informações`, Personalização de Planilha e Tela de Ajuda):**
+  - **Extração completa da Receita (`+ Mais informações`) + correção IBS/CBS:** adicionados `expandMoreInfo` / `hasMoreInfoLoaded` em `scripts/receita_simples.js` e `scripts/selectors.json`, integração em `ReceitaWebViewService.cs`, novos modelos `DetalhesConsultaPortal.cs` e `ExportacaoColunasConfig.cs`, migração retrocompatível `detalhes_json` em `SqliteCacheRepository.cs` e refatoração do `ResultadoReceitaParser.cs` para ler `Regime Regular do IBS` / `CBS`, Períodos Anteriores, Eventos Futuros e MEI TAC sem falsos positivos.
+  - **Exportação personalizável e base filtrada/completa:** `ExportadorResultadosService.cs` agora respeita as colunas escolhidas pelo usuário (`Configurações → Personalizar Planilha`) tanto para lotes quanto para a base consultada (filtrada ou completa) na tela **Empresas Consultadas**.
+  - **Redesign intuitivo (sem jargões técnicos) + centralização simétrica:** menu reestruturado (*Visão Geral*, *1. Analisar Planilha*, *2. Consultar na Receita*, *Empresas Consultadas*, *Ajuda* e *Configurações*), fluxo didático em 3 passos com resumo claro de quantos CNPJs já foram identificados vs. quantos vão ao portal, Configurações centralizada em 3 abas (`Pivot`) e nova tela didática `AjudaPage.xaml`.
+  - **Validação:** **23/23 testes unitários** aprovados (`Release`) e build `Simnac.App` (`x64`) com **0 erros e 0 avisos**.
+
+- [x] **[Felipe S] (2026-12-13) — Etapa D (Calibração ao Vivo do Motor WebView2 — Consulta Optantes):**
+  - Direcionada a navegação do motor diretamente para `https://consopt.www8.receita.fazenda.gov.br/consultaoptantes` em `scripts/selectors.json`, `ReceitaWebViewService.cs` e `MotorWebViewPage.xaml`, eliminando o bloqueio de Same-Origin Policy do `<iframe id="frame">` de `aplicacoes.aspx?id=21` e garantindo limpeza do cookie `.AspNetCore.Mvc.CookieTempDataProvider` no domínio correto.
+  - Calibrados seletores reais (`#Cnpj`, `#consultarForm button.btn-verde`) e detecção de desafio visual hCaptcha por dimensões visíveis (`getBoundingClientRect`) em `scripts/receita_simples.js`, evitando falso positivo no botão `.h-captcha` invisível.
 - [x] **[Felipe S] (2026-12-13) — Etapa C.1 (Descoberta Automática, Download Resiliente e Controle de Versão do `Simples.zip`):**
   - Criados `BaseReceitaModels.cs`, `IBaseReceitaUpdaterService.cs` e `BaseReceitaUpdaterService.cs` em `Simnac.Core` com parser dinâmico de competência (`AAAA-MM/` na Receita Federal e fallback automático `AAAA-MM-DD/` no Mirror Casa dos Dados), download em streaming (80 KB) para `.part`, validação estrutural ZIP, troca atômica para `%LOCALAPPDATA%\Simnac\base_rfb\Simples.zip` e cancelamento seguro.
   - Adicionada tabela `base_rfb_versoes` em `SqliteCacheRepository.cs` para controle de versão local e bloqueio de downloads redundantes (com suporte a atualização forçada).

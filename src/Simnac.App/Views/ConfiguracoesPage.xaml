@@ -5,224 +5,319 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Loaded="Page_Loaded">
 
-    <ScrollViewer
-        Padding="28,32,28,28"
-        HorizontalScrollMode="Disabled"
-        HorizontalScrollBarVisibility="Disabled"
-        VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="18" MaxWidth="920" HorizontalAlignment="Stretch">
-            <TextBlock Text="Configurações" Style="{StaticResource TitleTextBlockStyle}" />
-
-            <!-- Seção 1: Triagem Offline & Cache -->
-            <StackPanel Spacing="6">
-                <TextBlock Text="Triagem Offline &amp; Cache" Style="{StaticResource SubtitleTextBlockStyle}" />
-
-                <!-- Card de Atualização Automática da Base Pública (Receita Federal + Mirror) -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <StackPanel Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Base Pública Receita Federal (Simples.zip)" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="Descoberta automática da competência mais recente com fallback para Mirror Casa dos Dados." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <Border Grid.Column="1" Background="{ThemeResource LayerFillColorAltBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
-                                <TextBlock Text="{x:Bind ViewModel.StatusBaseTexto, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            </Border>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Competência instalada" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{x:Bind ViewModel.CompetenciaBaseLocal, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="2">
-                                <TextBlock Text="Última atualização" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{x:Bind ViewModel.UltimaAtualizacaoBaseTexto, Mode=OneWay}" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Spacing="2">
-                                <TextBlock Text="Servidor ativo" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{x:Bind ViewModel.ServidorAtivoTexto, Mode=OneWay}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-
-                        <StackPanel Spacing="6">
-                            <ProgressBar
-                                Minimum="0"
-                                Maximum="100"
-                                Value="{x:Bind ViewModel.ProgressoBasePercentual, Mode=OneWay}"
-                                IsIndeterminate="{x:Bind ViewModel.ProgressoBaseIndeterminado, Mode=OneWay}" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.DetalhesDownloadTexto, Mode=OneWay}"
-                                FontFamily="Consolas"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <InfoBar
-                            Severity="Error"
-                            IsClosable="True"
-                            IsOpen="{x:Bind ViewModel.PossuiErroBase, Mode=TwoWay}"
-                            Title="Falha na atualização da base"
-                            Message="{x:Bind ViewModel.MensagemErroBase, Mode=OneWay}" />
-
-                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
-                            <Button
-                                Content="Verificar e Baixar Base"
-                                Style="{StaticResource AccentButtonStyle}"
-                                IsEnabled="{x:Bind ViewModel.PodeIniciarDownload, Mode=OneWay}"
-                                Command="{x:Bind ViewModel.VerificarEBaixarBaseCommand}" />
-                            <Button
-                                Grid.Column="1"
-                                Content="Cancelar"
-                                IsEnabled="{x:Bind ViewModel.EmDownloadBase, Mode=OneWay}"
-                                Command="{x:Bind ViewModel.CancelarDownloadBaseCommand}" />
-                            <CheckBox
-                                Grid.Column="2"
-                                Content="Forçar nova atualização"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                IsEnabled="{x:Bind ViewModel.PodeIniciarDownload, Mode=OneWay}"
-                                IsChecked="{x:Bind ViewModel.ForcarNovaAtualizacao, Mode=TwoWay}" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBox
-                            Header="Base pública padrão (Simples.zip ou .parquet)"
-                            FontFamily="Consolas"
-                            Text="{x:Bind ViewModel.CaminhoBaseSimples, Mode=TwoWay}" />
-                        <Button Grid.Column="1" Content="Procurar" Command="{x:Bind ViewModel.SelecionarBasePadraoCommand}" VerticalAlignment="Bottom" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Validade do cache local (dias)" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Após esse prazo a empresa volta para a fila do WebView2 (ex.: 30, 60 ou 90 dias)" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <NumberBox
-                            Grid.Column="1"
-                            Width="130"
-                            Minimum="1"
-                            Maximum="365"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.DiasValidadeCache, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Incluir CNPJs não encontrados na base mensal na fila do WebView2" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Recomendado para empresas abertas após a data de corte mensal da Receita" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.ConsultarNaoEncontrados, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-            <!-- Seção 2: Motor WebView2 & Anti-Bloqueio -->
-            <StackPanel Spacing="6">
-                <TextBlock Text="Motor WebView2 &amp; Anti-Bloqueio" Style="{StaticResource SubtitleTextBlockStyle}" />
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Cadência entre consultas (segundos)" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Pausa mínima e pausa máxima com jitter aleatório" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <NumberBox Grid.Column="1" Header="Mín." Width="90" Minimum="1" Maximum="60" Value="{x:Bind ViewModel.PausaMinimaSegundos, Mode=TwoWay}" />
-                        <NumberBox Grid.Column="2" Header="Máx." Width="90" Minimum="1" Maximum="120" Value="{x:Bind ViewModel.PausaMaximaSegundos, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Limpeza automática de cookie entre consultas" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Remove .AspNetCore.Mvc.CookieTempDataProvider (previne HTTP 431)" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.LimparCookieHttp431, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Alerta sonoro discreto ao detectar hCaptcha" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Modo Copiloto" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.AlertaSonoroCaptcha, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-            <!-- Seção 3: Aparência -->
-            <StackPanel Spacing="6">
-                <TextBlock Text="Aparência" Style="{StaticResource SubtitleTextBlockStyle}" />
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Text="Tema do aplicativo" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="Escolha o tema exibido pelo Simnac" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <ComboBox Grid.Column="1" Width="190" SelectedIndex="{x:Bind ViewModel.IndiceTemaSelecionado, Mode=TwoWay}">
-                            <ComboBoxItem Content="Padrão do Windows" />
-                            <ComboBoxItem Content="Claro" />
-                            <ComboBoxItem Content="Escuro" />
-                        </ComboBox>
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-            <!-- Seção 4: Armazenamento Local e Scripts Externos -->
-            <StackPanel Spacing="6">
-                <TextBlock Text="Armazenamento Local e Scripts Externos" Style="{StaticResource SubtitleTextBlockStyle}" />
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Banco SQLite" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{x:Bind ViewModel.CaminhoBancoLocal}" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="Copiar" Command="{x:Bind ViewModel.CopiarCaminhoBancoCommand}" VerticalAlignment="Center" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Logs diários" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{x:Bind ViewModel.CaminhoPastaLogs}" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="Copiar" Command="{x:Bind ViewModel.CopiarCaminhoLogsCommand}" VerticalAlignment="Center" />
-                    </Grid>
-                </Border>
-
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Scripts externos desacoplados (carregados em runtime)" FontWeight="SemiBold" />
-                        <TextBlock Text="scripts\receita_simples.js • scripts\selectors.json" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <!-- Salvar -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+    <Grid Padding="32,24,32,20" HorizontalAlignment="Stretch">
+        <Grid MaxWidth="960" HorizontalAlignment="Stretch" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Configurações" Style="{StaticResource TitleTextBlockStyle}" />
                 <TextBlock
-                    Text="{x:Bind ViewModel.MensagemFeedback, Mode=OneWay}"
-                    VerticalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button
-                    Grid.Column="1"
-                    Content="Salvar Configurações"
-                    Style="{StaticResource AccentButtonStyle}"
-                    Command="{x:Bind ViewModel.SalvarCommand}" />
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+                    Text="Gerencie a base mensal da Receita, personalize as colunas da planilha exportada e ajuste preferências."
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Pivot Grid.Row="1">
+                <!-- ABA 1: Geral e Base Mensal -->
+                <PivotItem Header="Geral e Base Mensal">
+                    <ScrollViewer
+                        HorizontalScrollMode="Disabled"
+                        HorizontalScrollBarVisibility="Disabled"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalScrollBarVisibility="Auto"
+                        Margin="0,12,0,0">
+                        <StackPanel Spacing="12" Padding="0,0,12,12">
+                            <!-- Card de Atualização Automática da Base Mensal -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="12">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Base Mensal da Receita Federal (Simples.zip)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="Baixe uma vez por mês para o Simnac identificar automaticamente Não Optantes e MEIs sem precisar consultar um por um no site." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{ThemeResource LayerFillColorAltBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind ViewModel.StatusBaseTexto, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Mês/Ano instalado" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ViewModel.CompetenciaBaseLocal, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Text="Última atualização" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ViewModel.UltimaAtualizacaoBaseTexto, Mode=OneWay}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="2">
+                                            <TextBlock Text="Fonte utilizada" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ViewModel.ServidorAtivoTexto, Mode=OneWay}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <ProgressBar
+                                            Minimum="0"
+                                            Maximum="100"
+                                            Value="{x:Bind ViewModel.ProgressoBasePercentual, Mode=OneWay}"
+                                            IsIndeterminate="{x:Bind ViewModel.ProgressoBaseIndeterminado, Mode=OneWay}" />
+                                        <TextBlock
+                                            Text="{x:Bind ViewModel.DetalhesDownloadTexto, Mode=OneWay}"
+                                            FontFamily="Consolas"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <InfoBar
+                                        Severity="Error"
+                                        IsClosable="True"
+                                        IsOpen="{x:Bind ViewModel.PossuiErroBase, Mode=TwoWay}"
+                                        Title="Não foi possível atualizar a base"
+                                        Message="{x:Bind ViewModel.MensagemErroBase, Mode=OneWay}" />
+
+                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+                                        <Button
+                                            Content="Verificar e Baixar Base"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            IsEnabled="{x:Bind ViewModel.PodeIniciarDownload, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.VerificarEBaixarBaseCommand}" />
+                                        <Button
+                                            Grid.Column="1"
+                                            Content="Cancelar"
+                                            IsEnabled="{x:Bind ViewModel.EmDownloadBase, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.CancelarDownloadBaseCommand}" />
+                                        <CheckBox
+                                            Grid.Column="2"
+                                            Content="Forçar nova atualização"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            IsEnabled="{x:Bind ViewModel.PodeIniciarDownload, Mode=OneWay}"
+                                            IsChecked="{x:Bind ViewModel.ForcarNovaAtualizacao, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Validade das Consultas -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Validade das consultas já realizadas (dias)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Dentro desse prazo, o Simnac reaproveita o resultado salvo sem consultar o CNPJ novamente na Receita." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Button Content="30d" Command="{x:Bind ViewModel.DefinirValidade30Command}" />
+                                        <Button Content="60d" Command="{x:Bind ViewModel.DefinirValidade60Command}" />
+                                        <Button Content="90d" Command="{x:Bind ViewModel.DefinirValidade90Command}" />
+                                        <NumberBox
+                                            Width="120"
+                                            Minimum="1"
+                                            Maximum="365"
+                                            SpinButtonPlacementMode="Inline"
+                                            Value="{x:Bind ViewModel.DiasValidadeCache, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Empresas Recém-Abertas -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Consultar também empresas novas (não presentes no arquivo mensal)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Recomendado para incluir CNPJs abertos depois da última atualização mensal da Receita." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.ConsultarNaoEncontrados, Mode=TwoWay}" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Aparência -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Tema visual do aplicativo" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Escolha entre tema Claro, Escuro ou seguir o Windows." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" Width="190" SelectedIndex="{x:Bind ViewModel.IndiceTemaSelecionado, Mode=TwoWay}">
+                                        <ComboBoxItem Content="Padrão do Windows" />
+                                        <ComboBoxItem Content="Claro" />
+                                        <ComboBoxItem Content="Escuro" />
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <!-- ABA 2: Personalizar Planilha (Colunas do Relatório) -->
+                <PivotItem Header="Personalizar Planilha">
+                    <ScrollViewer
+                        HorizontalScrollMode="Disabled"
+                        HorizontalScrollBarVisibility="Disabled"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalScrollBarVisibility="Auto"
+                        Margin="0,12,0,0">
+                        <StackPanel Spacing="12" Padding="0,0,12,12">
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="Escolha as colunas que aparecerão no Excel e no CSV" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Vale tanto para a exportação de um lote quanto para a tela 'Empresas Consultadas'." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Padrão Essencial" Command="{x:Bind ViewModel.AplicarColunasEssenciaisCommand}" />
+                                    <Button Grid.Column="2" Content="Selecionar Todas" Command="{x:Bind ViewModel.AplicarColunasCompletasCommand}" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Grupo: Identificação e Situação Atual -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Identificação e Situação Atual" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                                        <StackPanel Spacing="4">
+                                            <CheckBox Content="CNPJ Completo (14 dígitos)" IsChecked="{x:Bind ViewModel.ColCnpjCompleto, Mode=TwoWay}" />
+                                            <CheckBox Content="CNPJ Básico (8 dígitos da matriz)" IsChecked="{x:Bind ViewModel.ColCnpjBasico, Mode=TwoWay}" />
+                                            <CheckBox Content="Razão Social (Nome Empresarial)" IsChecked="{x:Bind ViewModel.ColRazaoSocial, Mode=TwoWay}" />
+                                            <CheckBox Content="Situação no Simples Nacional" IsChecked="{x:Bind ViewModel.ColSituacaoSimples, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <CheckBox Content="Situação no SIMEI (MEI)" IsChecked="{x:Bind ViewModel.ColSituacaoSimei, Mode=TwoWay}" />
+                                            <CheckBox Content="Resumo IBS/CBS" IsChecked="{x:Bind ViewModel.ColResumoIbsCbs, Mode=TwoWay}" />
+                                            <CheckBox Content="Regime Regular do IBS" IsChecked="{x:Bind ViewModel.ColSituacaoIbs, Mode=TwoWay}" />
+                                            <CheckBox Content="Regime Regular da CBS" IsChecked="{x:Bind ViewModel.ColSituacaoCbs, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Grupo: + Mais Informações -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Detalhes de '+ Mais informações' (Portal da Receita)" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                                        <StackPanel Spacing="4">
+                                            <CheckBox Content="Períodos Anteriores — Simples Nacional" IsChecked="{x:Bind ViewModel.ColPeriodosAnterioresSimples, Mode=TwoWay}" />
+                                            <CheckBox Content="Períodos Anteriores — SIMEI" IsChecked="{x:Bind ViewModel.ColPeriodosAnterioresSimei, Mode=TwoWay}" />
+                                            <CheckBox Content="Períodos Anteriores — IBS/CBS" IsChecked="{x:Bind ViewModel.ColPeriodosAnterioresIbsCbs, Mode=TwoWay}" />
+                                            <CheckBox Content="Períodos MEI Transportador de Cargas" IsChecked="{x:Bind ViewModel.ColPeriodosMeiTac, Mode=TwoWay}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <CheckBox Content="Eventos Futuros — Simples Nacional" IsChecked="{x:Bind ViewModel.ColEventosFuturosSimples, Mode=TwoWay}" />
+                                            <CheckBox Content="Eventos Futuros — SIMEI" IsChecked="{x:Bind ViewModel.ColEventosFuturosSimei, Mode=TwoWay}" />
+                                            <CheckBox Content="Eventos Futuros — IBS/CBS" IsChecked="{x:Bind ViewModel.ColEventosFuturosIbsCbs, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Grupo: Controle -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Controle e Auditoria" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                                        <CheckBox Content="Origem / Situação" IsChecked="{x:Bind ViewModel.ColOrigemOuSituacao, Mode=TwoWay}" />
+                                        <CheckBox Grid.Column="1" Content="Observações" IsChecked="{x:Bind ViewModel.ColObservacao, Mode=TwoWay}" />
+                                        <CheckBox Grid.Column="2" Content="Data da Consulta" IsChecked="{x:Bind ViewModel.ColDataAtualizacao, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+
+                <!-- ABA 3: Avançado (Opções Técnicas) -->
+                <PivotItem Header="Avançado">
+                    <ScrollViewer
+                        HorizontalScrollMode="Disabled"
+                        HorizontalScrollBarVisibility="Disabled"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalScrollBarVisibility="Auto"
+                        Margin="0,12,0,0">
+                        <StackPanel Spacing="12" Padding="0,0,12,12">
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBox
+                                        Header="Arquivo manual da Base da Receita (Simples.zip ou .parquet)"
+                                        FontFamily="Consolas"
+                                        Text="{x:Bind ViewModel.CaminhoBaseSimples, Mode=TwoWay}" />
+                                    <Button Grid.Column="1" Content="Procurar" Command="{x:Bind ViewModel.SelecionarBasePadraoCommand}" VerticalAlignment="Bottom" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Intervalo entre consultas no portal (segundos)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Tempo aleatório de espera entre um CNPJ e outro para evitar bloqueios." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <NumberBox Grid.Column="1" Header="Mín." Width="90" Minimum="1" Maximum="60" Value="{x:Bind ViewModel.PausaMinimaSegundos, Mode=TwoWay}" />
+                                    <NumberBox Grid.Column="2" Header="Máx." Width="90" Minimum="1" Maximum="120" Value="{x:Bind ViewModel.PausaMaximaSegundos, Mode=TwoWay}" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Limpeza automática de sessão entre consultas" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Evita erro de cabeçalho excessivo (HTTP 431) em lotes grandes no portal da Receita." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.LimparCookieHttp431, Mode=TwoWay}" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Alerta sonoro discreto ao solicitar verificação de segurança" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="Emite um aviso curto caso o portal da Receita exiba captcha." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" MinWidth="0" OnContent="Ativado" OffContent="Desativado" IsOn="{x:Bind ViewModel.AlertaSonoroCaptcha, Mode=TwoWay}" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Pastas locais do aplicativo (suporte técnico)" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Banco de dados local" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ViewModel.CaminhoBancoLocal}" FontFamily="Consolas" FontSize="12" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Copiar" Command="{x:Bind ViewModel.CopiarCaminhoBancoCommand}" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="Pasta de registros (logs)" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{x:Bind ViewModel.CaminhoPastaLogs}" FontFamily="Consolas" FontSize="12" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Copiar" Command="{x:Bind ViewModel.CopiarCaminhoLogsCommand}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </PivotItem>
+            </Pivot>
+
+            <!-- Rodapé Fixo de Salvamento -->
+            <Border
+                Grid.Row="2"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16,12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock
+                        Text="{x:Bind ViewModel.MensagemFeedback, Mode=OneWay}"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        TextWrapping="Wrap" />
+                    <Button
+                        Grid.Column="1"
+                        Content="Salvar Configurações"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Command="{x:Bind ViewModel.SalvarCommand}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </Page>

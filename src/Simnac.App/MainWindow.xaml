@@ -3,7 +3,7 @@
     x:Class="Simnac.App.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Simnac — Simples Nacional e IBS/CBS">
+    Title="Simnac — Simples Nacional">
 
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -51,22 +51,22 @@
             </NavigationView.PaneHeader>
 
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Dashboard" Tag="dashboard">
+                <NavigationViewItem Content="Visão Geral" Tag="dashboard">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Triagem Offline" Tag="triagem">
+                <NavigationViewItem Content="1. Analisar Planilha" Tag="triagem">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE71C;" />
+                        <FontIcon Glyph="&#xE8E5;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Motor WebView2" Tag="motor">
+                <NavigationViewItem Content="2. Consultar na Receita" Tag="motor">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE774;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Cache Local" Tag="cache">
+                <NavigationViewItem Content="Empresas Consultadas" Tag="cache">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE7B8;" />
                     </NavigationViewItem.Icon>
@@ -74,6 +74,11 @@
             </NavigationView.MenuItems>
 
             <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Ajuda" Tag="ajuda">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE897;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Configurações" Tag="configuracoes">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE713;" />
@@ -91,13 +96,12 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Ellipse Width="7" Height="7" Fill="{ThemeResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
                             <TextBlock
-                                Text="SQLite + DuckDB prontos"
+                                Text="Sistema pronto"
                                 FontSize="11"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                         <TextBlock
-                            Text="v1.0 Unpackaged"
-                            FontFamily="Consolas"
+                            Text="Simnac v1.0"
                             FontSize="11"
                             Margin="13,0,0,0"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

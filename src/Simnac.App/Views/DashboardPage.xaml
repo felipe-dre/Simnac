@@ -6,172 +6,209 @@
     xmlns:vm="using:Simnac.App.ViewModels"
     Loaded="Page_Loaded">
 
-    <ScrollViewer Padding="28,32,28,28">
-        <StackPanel Spacing="16" MaxWidth="1180">
-            <!-- Cabeçalho -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="Dashboard" Style="{StaticResource TitleTextBlockStyle}" />
-                    <TextBlock
-                        Text="{x:Bind ViewModel.MensagemStatus, Mode=OneWay}"
-                        Style="{StaticResource BodyTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Content="Atualizar" Command="{x:Bind ViewModel.CarregarCommand}" />
-                    <Button
-                        Content="Novo Lote"
-                        Style="{StaticResource AccentButtonStyle}"
-                        Command="{x:Bind ViewModel.NovoLoteCommand}" />
-                </StackPanel>
-            </Grid>
-
-            <!-- 4 KPIs Executivos -->
-            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
-                <Border
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="16">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Empresas no Cache Local" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.TotalEmpresasNoCache, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
-                        <TextBlock Text="Base SQLite ativa" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
-
-                <Border
-                    Grid.Column="1"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="16">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Economia de Consultas Web" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.EconomiaConsultasWeb, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
-                        <TextBlock Text="Evitadas via DuckDB + Cache" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
-
-                <Border
-                    Grid.Column="2"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="16">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Simples com IBS/CBS Regular" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.TotalSimplesIbsCbsRegular, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
-                        <TextBlock Text="Geradores de crédito integral" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
-
-                <Border
-                    Grid.Column="3"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="16">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Fila WebView2 Pendente" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.PendentesUltimoLote, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
-                        <TextBlock Text="Pronto para execução" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Funil da Arquitetura em 3 Camadas -->
-            <Border
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="20">
-                <StackPanel Spacing="14">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Funil da Arquitetura em 3 Camadas" Style="{StaticResource SubtitleTextBlockStyle}" />
+    <ScrollViewer
+        HorizontalScrollMode="Disabled"
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalContentAlignment="Stretch"
+        VerticalScrollBarVisibility="Auto">
+        <Grid Padding="32,28,32,32" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="18" MaxWidth="1080" HorizontalAlignment="Stretch">
+                <!-- Cabeçalho -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Visão Geral" Style="{StaticResource TitleTextBlockStyle}" />
                         <TextBlock
-                            Grid.Column="1"
-                            Text="{x:Bind ViewModel.NomeUltimoLote, Mode=OneWay}"
-                            FontFamily="Consolas"
-                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.MensagemStatus, Mode=OneWay}"
+                            Style="{StaticResource BodyTextBlockStyle}"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            VerticalAlignment="Center" />
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Content="Atualizar" Command="{x:Bind ViewModel.CarregarCommand}" />
+                        <Button
+                            Content="Nova Análise de Planilha"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.NovoLoteCommand}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Faixa da Base Mensal da Receita -->
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock
+                            Text="{x:Bind ViewModel.StatusBaseMensal, Mode=OneWay}"
+                            VerticalAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Gerenciar Base do Mês"
+                            Command="{x:Bind ViewModel.AbrirConfiguracoesCommand}" />
                     </Grid>
+                </Border>
 
-                    <StackPanel Spacing="6">
+                <!-- 4 Indicadores Principais -->
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
+                    <Border
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Empresas na Base" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind ViewModel.TotalEmpresasNoCache, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
+                            <TextBlock Text="Já verificadas no sistema" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="1"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Consultas Economizadas" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind ViewModel.EconomiaConsultasWeb, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
+                            <TextBlock Text="Resolvidas sem ir ao portal" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="2"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Simples com IBS/CBS Regular" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind ViewModel.TotalSimplesIbsCbsRegular, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
+                            <TextBlock Text="Geradores de crédito integral" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border
+                        Grid.Column="3"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Aguardando Consulta" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind ViewModel.PendentesUltimoLote, Mode=OneWay}" FontFamily="Consolas" Style="{StaticResource TitleLargeTextBlockStyle}" />
+                            <TextBlock Text="Pendentes no último lote" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Resumo do Último Lote -->
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="20">
+                    <StackPanel Spacing="14">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Entrada Importada (100%)" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilImportados, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            <TextBlock Text="Resumo do Último Lote" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="{x:Bind ViewModel.NomeUltimoLote, Mode=OneWay}"
+                                FontFamily="Consolas"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                VerticalAlignment="Center" />
                         </Grid>
-                        <ProgressBar Minimum="0" Maximum="100" Value="100" />
-                    </StackPanel>
 
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Camada 1 — Descartados Offline (DuckDB / Simples.zip — Não Optante e MEI)" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilOffline, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Total de CNPJs importados da planilha" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilImportados, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="100" Value="100" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Identificados pela Base Mensal da Receita (Não Optantes e MEI)" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilOffline, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilOfflinePct, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Reaproveitados de consultas recentes (dentro da validade)" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilCache, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilCachePct, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Enviados para consulta no Portal da Receita" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilWeb, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilWebPct, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Histórico Recente de Lotes -->
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="20">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Planilhas Analisadas Recentemente" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Ver Empresas Consultadas" Command="{x:Bind ViewModel.AbrirEmpresasCommand}" />
+                            <Button Grid.Column="2" Content="Ir para Consultas na Receita" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.AbrirMotorCommand}" />
                         </Grid>
-                        <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilOfflinePct, Mode=OneWay}" />
-                    </StackPanel>
 
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Camada 2 — Atendidos pelo Cache Local (SQLite válido)" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilCache, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                        <Grid Padding="4,4" ColumnDefinitions="56,2*,125,80,85,85,85" ColumnSpacing="10">
+                            <TextBlock Text="Lote" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="Arquivo" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="Data" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="3" Text="Total" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="Base Receita" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="5" Text="Recentes" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="6" Text="Consultar" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                         </Grid>
-                        <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilCachePct, Mode=OneWay}" />
+
+                        <ListView ItemsSource="{x:Bind ViewModel.LotesRecentes, Mode=OneWay}" SelectionMode="None">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LoteResumoItem">
+                                    <Border
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="0,1,0,0"
+                                        Padding="4,10">
+                                        <Grid ColumnDefinitions="56,2*,125,80,85,85,85" ColumnSpacing="10">
+                                            <TextBlock Text="{x:Bind CodigoLote}" FontFamily="Consolas" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind NomeArquivo}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Text="{x:Bind DataFormatada}" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Grid.Column="3" Text="{x:Bind TotalImportados}" FontFamily="Consolas" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="4" Text="{x:Bind DescartadosOffline}" FontFamily="Consolas" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="5" Text="{x:Bind AtendidosCache}" FontFamily="Consolas" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="6" Text="{x:Bind FilaWeb}" FontFamily="Consolas" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
                     </StackPanel>
-
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Camada 3 — Enviados ao Motor WebView2 (Portal da Receita)" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilWeb, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
-                        </Grid>
-                        <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilWebPct, Mode=OneWay}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- Histórico Recente de Lotes -->
-            <Border
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="20">
-                <StackPanel Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Histórico Recente de Lotes" Style="{StaticResource SubtitleTextBlockStyle}" />
-                        <Button Grid.Column="1" Content="Abrir Motor WebView2" Command="{x:Bind ViewModel.AbrirMotorCommand}" />
-                    </Grid>
-
-                    <ListView ItemsSource="{x:Bind ViewModel.LotesRecentes, Mode=OneWay}" SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LoteResumoItem">
-                                <Border
-                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="0,1,0,0"
-                                    Padding="4,10">
-                                    <Grid ColumnDefinitions="64,2*,130,80,80,80,80" ColumnSpacing="12">
-                                        <TextBlock Text="{x:Bind CodigoLote}" FontFamily="Consolas" FontWeight="SemiBold" />
-                                        <TextBlock Grid.Column="1" Text="{x:Bind NomeArquivo}" FontFamily="Consolas" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" Text="{x:Bind DataFormatada}" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="3" Text="{x:Bind TotalImportados}" FontFamily="Consolas" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="4" Text="{x:Bind DescartadosOffline}" FontFamily="Consolas" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="5" Text="{x:Bind AtendidosCache}" FontFamily="Consolas" HorizontalAlignment="Right" />
-                                        <TextBlock Grid.Column="6" Text="{x:Bind FilaWeb}" FontFamily="Consolas" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

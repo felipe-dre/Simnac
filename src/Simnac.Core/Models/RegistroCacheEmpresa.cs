@@ -11,7 +11,8 @@ public sealed record RegistroCacheEmpresa(
     StatusRegimeIbsCbs StatusIbsCbs,
     OrigemResultado Origem,
     DateTimeOffset UltimaVerificacaoUtc,
-    string? Observacao = null)
+    string? Observacao = null,
+    DetalhesConsultaPortal? Detalhes = null)
 {
     /// <summary>
     /// Indica se o registro ainda está dentro da janela de validade configurada (ex.: 30, 60 ou 90 dias).
@@ -53,7 +54,8 @@ public sealed record ItemFilaConsulta(
     StatusRegimeIbsCbs StatusIbsCbs,
     int Tentativas,
     string? MensagemErro,
-    DateTimeOffset AtualizadoEmUtc);
+    DateTimeOffset AtualizadoEmUtc,
+    DetalhesConsultaPortal? Detalhes = null);
 
 /// <summary>
 /// Resumo retornado ao final do pipeline offline (Camada 1 + Camada 2).
@@ -77,4 +79,5 @@ public sealed record ResultadoConsultaPortal(
     StatusRegimeIbsCbs StatusIbsCbs,
     string? RazaoSocialDetectada,
     string? Observacao,
-    DateTimeOffset ConsultadoEmUtc);
+    DateTimeOffset ConsultadoEmUtc,
+    DetalhesConsultaPortal? Detalhes = null);

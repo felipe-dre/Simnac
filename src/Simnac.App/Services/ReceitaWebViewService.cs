@@ -149,12 +149,15 @@ public sealed class ReceitaWebViewService
 
                         progresso.Report(new ProgressoMotorWebView(
                             processados, total, item.CnpjCompleto,
-                            $"hCaptcha detectado para {item.CnpjCompleto}. Resolva no navegador para retomada automática.",
+                            $"Verificação de segurança solicitada para {item.CnpjCompleto}. Confirme no portal abaixo para continuar automaticamente.",
                             true));
                     }
 
                     await Task.Delay(1000, cancellationToken);
                 }
+
+                // Expande automaticamente "+ Mais informações" para capturar Períodos Anteriores e Eventos Futuros.
+                await ExpandirMaisInformacoesSeDisponivelAsync(core, selectorsJson, cancellationToken);
 
                 string extractRaw = await core.ExecuteScriptAsync(
                     $"window.SimnacReceita.extractResult({selectorsJson});");
@@ -169,7 +172,8 @@ public sealed class ReceitaWebViewService
                     parsed.StatusIbsCbs,
                     tentativaAtual,
                     parsed.Observacao,
-                    cancellationToken);
+                    cancellationToken,
+                    parsed.Detalhes);
 
                 await _cacheRepository.SalvarCacheEmLoteAsync(new[]
                 {
@@ -181,13 +185,14 @@ public sealed class ReceitaWebViewService
                         StatusIbsCbs: parsed.StatusIbsCbs,
                         Origem: OrigemResultado.PortalReceitaWebView,
                         UltimaVerificacaoUtc: parsed.ConsultadoEmUtc,
-                        Observacao: parsed.Observacao)
+                        Observacao: parsed.Observacao,
+                        Detalhes: parsed.Detalhes)
                 }, cancellationToken);
 
                 processados++;
                 progresso.Report(new ProgressoMotorWebView(
                     processados, total, item.CnpjCompleto,
-                    $"Concluído: {item.CnpjCompleto} → {parsed.StatusSimples} | IBS/CBS: {parsed.StatusIbsCbs}",
+                    $"Concluído: {item.CnpjCompleto} — {ExportadorResultadosService.TraduzirSimples(parsed.StatusSimples)} | {ExportadorResultadosService.TraduzirIbsCbs(parsed.StatusIbsCbs)}",
                     false));
             }
             catch (OperationCanceledException)
@@ -229,7 +234,7 @@ public sealed class ReceitaWebViewService
 
                 progresso.Report(new ProgressoMotorWebView(
                     processados, total, item.CnpjCompleto,
-                    $"Aguardando {esperaMs / 1000.0:F1}s (cadência anti-bloqueio) antes do próximo CNPJ...",
+                    $"Aguardando {esperaMs / 1000.0:F1}s antes da próxima consulta...",
                     false));
 
                 await Task.Delay(esperaMs, cancellationToken);
@@ -293,6 +298,32 @@ public sealed class ReceitaWebViewService
         return doc.RootElement.TryGetProperty("loaded", out JsonElement prop) && prop.GetBoolean();
     }
 
+    private static async Task ExpandirMaisInformacoesSeDisponivelAsync(
+        CoreWebView2 core,
+        string selectorsJson,
+        CancellationToken cancellationToken)
+    {
+        string raw = await core.ExecuteScriptAsync($"window.SimnacReceita.expandMoreInfo({selectorsJson});");
+        using JsonDocument doc = JsonDocument.Parse(raw);
+        bool clicou = doc.RootElement.TryGetProperty("clicked", out JsonElement clickedProp) && clickedProp.GetBoolean();
+        if (!clicou)
+        {
+            return;
+        }
+
+        // Aguarda até 1,5s para os blocos de Períodos Anteriores e Eventos Futuros aparecerem no DOM.
+        for (int tentativa = 0; tentativa < 6; tentativa++)
+        {
+            await Task.Delay(250, cancellationToken);
+            string checkRaw = await core.ExecuteScriptAsync($"window.SimnacReceita.hasMoreInfoLoaded({selectorsJson});");
+            using JsonDocument checkDoc = JsonDocument.Parse(checkRaw);
+            if (checkDoc.RootElement.TryGetProperty("loaded", out JsonElement loadedProp) && loadedProp.GetBoolean())
+            {
+                break;
+            }
+        }
+    }
+
     private static string ExtrairTextoResultado(string rawJson)
     {
         using JsonDocument doc = JsonDocument.Parse(rawJson);
@@ -316,7 +347,7 @@ public sealed class ReceitaWebViewService
             }
         }
 
-        return "https://www8.receita.fazenda.gov.br/simplesnacional/aplicacoes.aspx?id=21";
+        return "https://consopt.www8.receita.fazenda.gov.br/consultaoptantes";
     }
 
     private static void EmitirAlertaSonoroDiscreto()

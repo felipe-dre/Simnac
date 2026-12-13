@@ -32,17 +32,33 @@ window.SimnacReceita = (function () {
     }
 
     /**
-     * Detecta se há desafio hCaptcha ou validação humana ativa na página para acionar o Modo Copiloto.
+     * Detecta se há desafio visual hCaptcha aberto na tela para acionar o Modo Copiloto.
+     * Ignora iframes ocultos/0x0 do hCaptcha invisível e o próprio botão Consultar (.h-captcha).
      */
     function detectCaptcha(config) {
         const selectors = (config && config.selectors && config.selectors.captchaContainers) || [];
         const doc = getTargetDocument(config && config.selectors);
 
         for (const selector of selectors) {
-            const element = doc.querySelector(selector) || document.querySelector(selector);
-            if (element) {
+            const elements = Array.from(doc.querySelectorAll(selector));
+            if (doc !== document) {
+                elements.push(...Array.from(document.querySelectorAll(selector)));
+            }
+
+            for (const element of elements) {
                 const style = window.getComputedStyle(element);
-                if (style && style.display !== "none" && style.visibility !== "hidden") {
+                const parentStyle = element.parentElement ? window.getComputedStyle(element.parentElement) : null;
+                const rect = element.getBoundingClientRect();
+
+                const visivel = style
+                    && style.display !== "none"
+                    && style.visibility !== "hidden"
+                    && style.opacity !== "0"
+                    && (!parentStyle || (parentStyle.visibility !== "hidden" && parentStyle.display !== "none" && parentStyle.opacity !== "0"))
+                    && rect.width > 120
+                    && rect.height > 120;
+
+                if (visivel) {
                     return { captchaDetected: true, matchedSelector: selector };
                 }
             }
@@ -121,6 +137,49 @@ window.SimnacReceita = (function () {
     }
 
     /**
+     * Clica automaticamente no botão "+ Mais informações" na página de resultado da Receita
+     * para revelar os blocos de Períodos Anteriores, Eventos Futuros e MEI TAC antes da extração.
+     */
+    function expandMoreInfo(config) {
+        const doc = getTargetDocument(config && config.selectors);
+        const bodyText = ((doc && doc.body && doc.body.innerText) || "").toLowerCase();
+
+        // Evita fechar o painel se os blocos extras já estiverem visíveis.
+        if (bodyText.includes("eventos futuros") && bodyText.includes("períodos anteriores")) {
+            return { clicked: false, alreadyExpanded: true };
+        }
+
+        const customSelector = config && config.selectors && config.selectors.maisInformacoesButton;
+        let botao = customSelector ? doc.querySelector(customSelector) : null;
+
+        if (!botao) {
+            const candidatos = Array.from(doc.querySelectorAll("button, a, input[type='button'], input[type='submit']"));
+            botao = candidatos.find(el => {
+                const txt = ((el.innerText || el.value || "")).toLowerCase();
+                return txt.includes("mais informa");
+            }) || null;
+        }
+
+        if (!botao) {
+            return { clicked: false, alreadyExpanded: false };
+        }
+
+        botao.click();
+        return { clicked: true, alreadyExpanded: false };
+    }
+
+    /**
+     * Verifica se os blocos de "+ Mais informações" já estão renderizados no DOM.
+     */
+    function hasMoreInfoLoaded(config) {
+        const doc = getTargetDocument(config && config.selectors);
+        const bodyText = ((doc && doc.body && doc.body.innerText) || "").toLowerCase();
+        return {
+            loaded: bodyText.includes("eventos futuros") || bodyText.includes("períodos anteriores")
+        };
+    }
+
+    /**
      * Extrai o texto bruto do painel de resultado para classificação detalhada na camada C#.
      */
     function extractResult(config) {
@@ -141,11 +200,13 @@ window.SimnacReceita = (function () {
     }
 
     return {
-        version: "1.1.0",
+        version: "1.2.0",
         detectCaptcha: detectCaptcha,
         fillCnpj: fillCnpj,
         submitConsulta: submitConsulta,
         hasResultLoaded: hasResultLoaded,
+        expandMoreInfo: expandMoreInfo,
+        hasMoreInfoLoaded: hasMoreInfoLoaded,
         extractResult: extractResult
     };
 })();
