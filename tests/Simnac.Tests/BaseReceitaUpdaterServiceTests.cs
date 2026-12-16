@@ -148,8 +148,9 @@ public sealed class BaseReceitaUpdaterServiceTests : IDisposable
         Assert.False(primeira.JaEstavaAtualizada);
         Assert.Equal("2026-11", primeira.RegistroLocal.Competencia);
         Assert.Equal(FonteBaseReceita.ReceitaFederal, primeira.RegistroLocal.Fonte);
-        Assert.True(File.Exists(destinoZip));
-        Assert.False(File.Exists($"{destinoZip}.part"));
+        Assert.Equal(Path.Combine(_tempDir, "Simples_11_2026.zip"), primeira.RegistroLocal.CaminhoArquivo);
+        Assert.True(File.Exists(primeira.RegistroLocal.CaminhoArquivo));
+        Assert.False(File.Exists($"{primeira.RegistroLocal.CaminhoArquivo}.part"));
         Assert.Equal(1, downloadsExecutados);
 
         // 2ª chamada: competência já está no SQLite e arquivo íntegro → pula download.

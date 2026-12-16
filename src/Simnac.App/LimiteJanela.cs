@@ -22,11 +22,36 @@ public static class LimiteJanela
 
         (int minW, int minH) = CalcularTamanhoMinimoFisico(hwnd, appWindow);
 
-        if (appWindow.Presenter is OverlappedPresenter presenter)
+        // Compatível com Windows App SDK 1.6: garante tamanho mínimo via evento AppWindow.Changed
+        // (PreferredMinimumWidth/Height existem apenas a partir do Windows App SDK 1.7).
+        bool ajustando = false;
+        appWindow.Changed += (sender, args) =>
         {
-            presenter.PreferredMinimumWidth = minW;
-            presenter.PreferredMinimumHeight = minH;
-        }
+            if (ajustando || !args.DidSizeChange)
+            {
+                return;
+            }
+
+            if (sender.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Minimized)
+            {
+                return;
+            }
+
+            (int limW, int limH) = CalcularTamanhoMinimoFisico(hwnd, sender);
+            SizeInt32 s = sender.Size;
+            if (s.Width < limW || s.Height < limH)
+            {
+                ajustando = true;
+                try
+                {
+                    sender.Resize(new SizeInt32(Math.Max(s.Width, limW), Math.Max(s.Height, limH)));
+                }
+                finally
+                {
+                    ajustando = false;
+                }
+            }
+        };
 
         // Garante que o tamanho inicial também respeite o mínimo e caiba na área útil.
         SizeInt32 atual = appWindow.Size;
