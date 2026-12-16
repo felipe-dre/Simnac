@@ -202,6 +202,9 @@ public partial class ConfiguracoesViewModel : ObservableObject
     private void DefinirValidade90() => DiasValidadeCache = 90;
 
     [RelayCommand]
+    private void DefinirValidade180() => DiasValidadeCache = 180;
+
+    [RelayCommand]
     private void AplicarColunasEssenciais()
     {
         CarregarColunas(ExportacaoColunasConfig.CriarPadraoEssencial());
@@ -220,28 +223,43 @@ public partial class ConfiguracoesViewModel : ObservableObject
         try
         {
             RegistroBaseReceitaLocal? local = await AppServices.BaseReceitaUpdater.ObterBaseLocalAsync();
-            if (local is null)
+            string caminhoEfetivo = !string.IsNullOrWhiteSpace(CaminhoBaseSimples)
+                ? CaminhoBaseSimples
+                : local?.CaminhoArquivo ?? string.Empty;
+
+            EstadoBaseSelecionada estado = EstadoBaseSelecionada.Avaliar(
+                caminhoEfetivo,
+                local,
+                PastaCompartilhadaEquipe);
+
+            if (!estado.Disponivel && local is null)
             {
-                CompetenciaBaseLocal = "Não baixada";
+                CompetenciaBaseLocal = "Não identificada";
                 UltimaAtualizacaoBaseTexto = "Nunca atualizada";
                 StatusBaseTexto = "Sem base local";
+                ServidorAtivoTexto = "—";
                 return;
             }
 
-            bool existeEmDisco = File.Exists(local.CaminhoArquivo);
-            CompetenciaBaseLocal = local.Competencia;
-            UltimaAtualizacaoBaseTexto = $"{local.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy HH:mm} ({BaseReceitaUpdaterService.FormatarNomeFonte(local.Fonte)})";
-            StatusBaseTexto = existeEmDisco ? "Atualizada" : "Arquivo ausente — baixe novamente";
-            ServidorAtivoTexto = BaseReceitaUpdaterService.FormatarNomeFonte(local.Fonte);
+            CompetenciaBaseLocal = estado.CompetenciaExibicao;
+            UltimaAtualizacaoBaseTexto = estado.AtualizadoEmUtc.HasValue
+                ? $"{estado.AtualizadoEmUtc.Value.ToLocalTime():dd/MM/yyyy HH:mm}"
+                : "—";
+            ServidorAtivoTexto = estado.Fonte.HasValue
+                ? BaseReceitaUpdaterService.FormatarNomeFonte(estado.Fonte.Value)
+                : estado.EhBaseCompartilhada ? "Pasta da equipe" : "Arquivo local";
+            StatusBaseTexto = estado.Disponivel
+                ? (estado.EhBaseCompartilhada ? "Compartilhada" : "Disponível")
+                : "Arquivo ausente — baixe novamente";
 
-            if (existeEmDisco && string.IsNullOrWhiteSpace(CaminhoBaseSimples))
+            if (estado.Disponivel && string.IsNullOrWhiteSpace(CaminhoBaseSimples) && !string.IsNullOrWhiteSpace(estado.CaminhoArquivo))
             {
-                CaminhoBaseSimples = local.CaminhoArquivo;
+                CaminhoBaseSimples = estado.CaminhoArquivo;
             }
         }
         catch (Exception ex)
         {
-            AppServices.Logger.Erro("Erro ao ler metadados locais da base Simples.zip.", ex);
+            AppServices.Logger.Erro("Erro ao ler metadados locais da base mensal.", ex);
         }
     }
 
@@ -297,7 +315,24 @@ public partial class ConfiguracoesViewModel : ObservableObject
                 cancellationToken: _downloadBaseCts.Token);
 
             RegistroBaseReceitaLocal reg = resultado.RegistroLocal;
-            CompetenciaBaseLocal = reg.Competencia;
+            string caminhoParaUsar = reg.CaminhoArquivo;
+
+            // Se houver pasta da equipe configurada, publica a base mensal atualizada para toda a equipe.
+            if (!string.IsNullOrWhiteSpace(PastaCompartilhadaEquipe) && Directory.Exists(PastaCompartilhadaEquipe))
+            {
+                string? caminhoCompartilhado = await AppServices.TeamSync.PublicarBaseMensalCompartilhadaAsync(
+                    PastaCompartilhadaEquipe,
+                    reg.CaminhoArquivo,
+                    reg.Competencia,
+                    _downloadBaseCts.Token);
+
+                if (!string.IsNullOrWhiteSpace(caminhoCompartilhado))
+                {
+                    caminhoParaUsar = caminhoCompartilhado;
+                }
+            }
+
+            CompetenciaBaseLocal = ArquivoBaseMensal.FormatarCompetenciaExibicao(reg.Competencia);
             UltimaAtualizacaoBaseTexto = $"{reg.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy HH:mm} ({BaseReceitaUpdaterService.FormatarNomeFonte(reg.Fonte)})";
             ServidorAtivoTexto = BaseReceitaUpdaterService.FormatarNomeFonte(reg.Fonte);
             StatusBaseTexto = "Atualizada";
@@ -306,9 +341,9 @@ public partial class ConfiguracoesViewModel : ObservableObject
             DetalhesDownloadTexto = resultado.Mensagem;
             ForcarNovaAtualizacao = false;
 
-            CaminhoBaseSimples = reg.CaminhoArquivo;
+            CaminhoBaseSimples = caminhoParaUsar;
             AppUserSettings atual = AppServices.Settings.Atual;
-            atual.CaminhoBaseSimples = reg.CaminhoArquivo;
+            atual.CaminhoBaseSimples = caminhoParaUsar;
             AppServices.Settings.Salvar(atual);
 
             AppServices.Logger.Info(resultado.Mensagem);
@@ -439,8 +474,8 @@ public partial class ConfiguracoesViewModel : ObservableObject
         }
 
         PastaCompartilhadaEquipe = pasta;
+        AppServices.AssociarPastaEquipe(pasta);
         AppUserSettings atual = AppServices.Settings.Atual;
-        atual.PastaCompartilhadaEquipe = pasta;
         atual.ConfiguracaoInicialConcluida = true;
         AppServices.Settings.Salvar(atual);
 

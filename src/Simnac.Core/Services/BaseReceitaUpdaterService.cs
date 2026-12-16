@@ -132,14 +132,15 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
             "Verificando competência mais recente na Receita Federal..."));
 
         BaseReceitaDisponivel remota = await DescobrirUltimaVersaoDisponivelAsync(cancellationToken);
+        string caminhoDestinoCompetencia = ResolverCaminhoDestinoParaCompetencia(remota.Competencia);
 
         // Evita re-download desnecessário (~310 MB) se a competência mais recente já estiver local e íntegra.
         if (!forcarAtualizacao
             && local is not null
-            && string.CompareOrdinal(local.Competencia, remota.Competencia) >= 0
+            && ArquivoBaseMensal.CompararCompetencias(local.Competencia, remota.Competencia) >= 0
             && ArquivoZipEstaIntegro(local.CaminhoArquivo, local.TamanhoBytes))
         {
-            string msgAtualizada = $"Base já está na competência mais recente ({local.Competencia}). Download ignorado.";
+            string msgAtualizada = $"Base já está na competência mais recente ({ArquivoBaseMensal.FormatarCompetenciaExibicao(local.Competencia)}). Download ignorado.";
             progresso?.Report(new BaseDownloadProgress(
                 local.Fonte,
                 local.Competencia,
@@ -156,12 +157,50 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
                 Mensagem: msgAtualizada);
         }
 
+        // Também evita re-download se o arquivo da mesma competência já existir íntegro no diretório de destino.
+        if (!forcarAtualizacao && ArquivoZipEstaIntegro(caminhoDestinoCompetencia, tamanhoEsperado: null))
+        {
+            long tamanhoExistente = new FileInfo(caminhoDestinoCompetencia).Length;
+            var registroExistente = new RegistroBaseReceitaLocal(
+                Id: local?.Id ?? 0,
+                Competencia: remota.Competencia,
+                PastaOrigem: remota.PastaOrigem,
+                Fonte: remota.Fonte,
+                BaixadoEmUtc: local?.BaixadoEmUtc ?? new DateTimeOffset(File.GetLastWriteTimeUtc(caminhoDestinoCompetencia), TimeSpan.Zero),
+                TamanhoBytes: tamanhoExistente,
+                CaminhoArquivo: caminhoDestinoCompetencia,
+                TotalRegistros: local?.CaminhoArquivo == caminhoDestinoCompetencia ? local.TotalRegistros : null);
+
+            if (local is null || !string.Equals(local.CaminhoArquivo, caminhoDestinoCompetencia, StringComparison.OrdinalIgnoreCase))
+            {
+                long idExistente = await _cacheRepository.SalvarBaseReceitaAsync(registroExistente, cancellationToken);
+                registroExistente = registroExistente with { Id = idExistente };
+            }
+
+            string msgExistente = $"Base já está na competência mais recente ({ArquivoBaseMensal.FormatarCompetenciaExibicao(remota.Competencia)}). Download ignorado.";
+            progresso?.Report(new BaseDownloadProgress(
+                registroExistente.Fonte,
+                registroExistente.Competencia,
+                tamanhoExistente,
+                tamanhoExistente,
+                100,
+                0,
+                msgExistente));
+
+            return new ResultadoAtualizacaoBase(
+                DownloadRealizado: false,
+                JaEstavaAtualizada: true,
+                RegistroLocal: registroExistente,
+                Mensagem: msgExistente);
+        }
+
         // Executa o download da fonte descoberta; se a Receita falhar durante a transferência, tenta fallback no Mirror.
         BaseReceitaDisponivel fonteUsada = remota;
+        string caminhoFinal = caminhoDestinoCompetencia;
         long tamanhoFinal;
         try
         {
-            tamanhoFinal = await BaixarComStreamingAsync(fonteUsada, progresso, cancellationToken);
+            tamanhoFinal = await BaixarComStreamingAsync(fonteUsada, caminhoFinal, progresso, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -183,7 +222,14 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
                 UrlIndiceCasaDosDados,
                 cancellationToken);
 
-            tamanhoFinal = await BaixarComStreamingAsync(fonteUsada, progresso, cancellationToken);
+            caminhoFinal = ResolverCaminhoDestinoParaCompetencia(fonteUsada.Competencia);
+            tamanhoFinal = await BaixarComStreamingAsync(fonteUsada, caminhoFinal, progresso, cancellationToken);
+        }
+
+        string? diretorioFinal = Path.GetDirectoryName(caminhoFinal);
+        if (!string.IsNullOrWhiteSpace(diretorioFinal) && ArquivoBaseMensal.EhArquivoMensalPadrao(caminhoFinal))
+        {
+            ArquivoBaseMensal.RemoverVersoesAnterioresNoDiretorio(diretorioFinal, caminhoFinal);
         }
 
         var novoRegistro = new RegistroBaseReceitaLocal(
@@ -193,7 +239,7 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
             Fonte: fonteUsada.Fonte,
             BaixadoEmUtc: DateTimeOffset.UtcNow,
             TamanhoBytes: tamanhoFinal,
-            CaminhoArquivo: _caminhoDestinoZip);
+            CaminhoArquivo: caminhoFinal);
 
         long idSalvo = await _cacheRepository.SalvarBaseReceitaAsync(novoRegistro, cancellationToken);
         RegistroBaseReceitaLocal registroPersistido = novoRegistro with { Id = idSalvo };
@@ -351,22 +397,38 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
         throw ultimoErro ?? new HttpRequestException($"Falha ao consultar {FormatarNomeFonte(fonte)}.");
     }
 
+    private string ResolverCaminhoDestinoParaCompetencia(string? competencia)
+    {
+        if (ArquivoBaseMensal.EhBaseMensalReconhecida(_caminhoDestinoZip)
+            && ArquivoBaseMensal.CompetenciaValida(competencia))
+        {
+            string? diretorio = Path.GetDirectoryName(_caminhoDestinoZip);
+            string nomePadronizado = ArquivoBaseMensal.GerarNomeArquivo(competencia);
+            return string.IsNullOrWhiteSpace(diretorio)
+                ? nomePadronizado
+                : Path.Combine(diretorio, nomePadronizado);
+        }
+
+        return _caminhoDestinoZip;
+    }
+
     /// <summary>
     /// Faz download em streaming (buffer de 80 KB) para um arquivo temporário .part,
-    /// valida a integridade estrutural do ZIP e só então realiza a troca atômica para Simples.zip.
+    /// valida a integridade estrutural do ZIP e só então realiza a troca atômica para o arquivo final.
     /// </summary>
     private async Task<long> BaixarComStreamingAsync(
         BaseReceitaDisponivel destinoRemoto,
+        string caminhoDestinoFinal,
         IProgress<BaseDownloadProgress>? progresso,
         CancellationToken cancellationToken)
     {
-        string? diretorioDestino = Path.GetDirectoryName(_caminhoDestinoZip);
+        string? diretorioDestino = Path.GetDirectoryName(caminhoDestinoFinal);
         if (!string.IsNullOrWhiteSpace(diretorioDestino))
         {
             Directory.CreateDirectory(diretorioDestino);
         }
 
-        string caminhoPart = $"{_caminhoDestinoZip}.part";
+        string caminhoPart = $"{caminhoDestinoFinal}.part";
         RemoverArquivoSeExistir(caminhoPart);
 
         try
@@ -444,7 +506,7 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
                 throw new InvalidDataException("O arquivo baixado não é um arquivo ZIP válido da Receita Federal.");
             }
 
-            File.Move(caminhoPart, _caminhoDestinoZip, overwrite: true);
+            File.Move(caminhoPart, caminhoDestinoFinal, overwrite: true);
             return bytesBaixados;
         }
         catch

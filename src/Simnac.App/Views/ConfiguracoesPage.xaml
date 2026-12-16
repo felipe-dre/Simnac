@@ -53,9 +53,6 @@
                                             Content="Sincronizar e Consolidar Agora"
                                             Style="{StaticResource AccentButtonStyle}"
                                             Command="{x:Bind ViewModel.SincronizarEquipeAgoraCommand}" />
-                                        <Button
-                                            Content="Criar Estrutura Pronta para SharePoint"
-                                            Command="{x:Bind ViewModel.CriarEstruturaSharePointCommand}" />
                                         <ProgressRing IsActive="{x:Bind ViewModel.EmSincronizacaoEquipe, Mode=OneWay}" Width="20" Height="20" />
                                     </StackPanel>
                                 </StackPanel>
@@ -143,6 +140,7 @@
                                         <Button Content="30d" Command="{x:Bind ViewModel.DefinirValidade30Command}" />
                                         <Button Content="60d" Command="{x:Bind ViewModel.DefinirValidade60Command}" />
                                         <Button Content="90d" Command="{x:Bind ViewModel.DefinirValidade90Command}" />
+                                        <Button Content="180d" Command="{x:Bind ViewModel.DefinirValidade180Command}" />
                                         <NumberBox
                                             Width="120"
                                             Minimum="1"

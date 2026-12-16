@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Simnac.Core.Data;
 using Simnac.Core.Interfaces;
 using Simnac.Core.Models;
 
@@ -35,10 +37,14 @@ public sealed partial class TeamSyncService : ITeamSyncService
     };
 
     private readonly ICacheRepository _cacheRepository;
+    private readonly string _diretorioFilaPendente;
 
-    public TeamSyncService(ICacheRepository cacheRepository)
+    public TeamSyncService(ICacheRepository cacheRepository, string? diretorioFilaPendente = null)
     {
         _cacheRepository = cacheRepository;
+        _diretorioFilaPendente = string.IsNullOrWhiteSpace(diretorioFilaPendente)
+            ? Path.Combine(SimnacStoragePaths.ObterDiretorioDadosUsuario(), "sync_pendente")
+            : diretorioFilaPendente;
     }
 
     public void InicializarEstruturaCompartilhada(string pastaRaizCompartilhada)
@@ -82,9 +88,9 @@ public sealed partial class TeamSyncService : ITeamSyncService
         string? nomeUsuario = null,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(pastaRaizCompartilhada) || !Directory.Exists(pastaRaizCompartilhada))
+        if (string.IsNullOrWhiteSpace(pastaRaizCompartilhada))
         {
-            return new ResultadoPublicacaoEquipe(false, 0, null, "Pasta compartilhada não configurada ou indisponível.");
+            return new ResultadoPublicacaoEquipe(false, 0, null, "Pasta compartilhada não configurada.");
         }
 
         List<RegistroCacheEmpresa> lista = registros.ToList();
@@ -93,6 +99,41 @@ public sealed partial class TeamSyncService : ITeamSyncService
             return new ResultadoPublicacaoEquipe(false, 0, null, "Nenhum registro novo para publicar.");
         }
 
+        if (!Directory.Exists(pastaRaizCompartilhada))
+        {
+            await EnfileirarPublicacaoPendenteAsync(pastaRaizCompartilhada, lista, nomeUsuario, cancellationToken);
+            return new ResultadoPublicacaoEquipe(
+                false,
+                lista.Count,
+                null,
+                "Pasta compartilhada indisponível no momento. Consultas salvas na fila local para envio automático na próxima sincronização.");
+        }
+
+        try
+        {
+            return await GravarArquivoConsultasAsync(pastaRaizCompartilhada, lista, nomeUsuario, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await EnfileirarPublicacaoPendenteAsync(pastaRaizCompartilhada, lista, nomeUsuario, cancellationToken);
+            return new ResultadoPublicacaoEquipe(
+                false,
+                lista.Count,
+                null,
+                $"Não foi possível publicar agora ({ex.Message}). Consultas mantidas na fila local para retentativa.");
+        }
+    }
+
+    private async Task<ResultadoPublicacaoEquipe> GravarArquivoConsultasAsync(
+        string pastaRaizCompartilhada,
+        List<RegistroCacheEmpresa> lista,
+        string? nomeUsuario,
+        CancellationToken cancellationToken)
+    {
         await _cacheRepository.InicializarAsync(cancellationToken);
         InicializarEstruturaCompartilhada(pastaRaizCompartilhada);
 
@@ -116,13 +157,72 @@ public sealed partial class TeamSyncService : ITeamSyncService
         File.Move(caminhoTmp, caminhoFinal, overwrite: false);
 
         long tamanho = new FileInfo(caminhoFinal).Length;
-        await _cacheRepository.RegistrarArquivoSyncImportadoAsync(nomeFinal, tamanho, cancellationToken);
+        string chaveArquivo = await CalcularChaveArquivoAsync(caminhoFinal, nomeFinal, cancellationToken);
+        await _cacheRepository.RegistrarArquivoSyncImportadoAsync(chaveArquivo, tamanho, cancellationToken);
 
         return new ResultadoPublicacaoEquipe(
             Publicado: true,
             QuantidadeRegistros: lista.Count,
             CaminhoArquivoGerado: caminhoFinal,
             Mensagem: $"{lista.Count:N0} empresa(s) publicada(s) para a equipe em {nomeFinal}.");
+    }
+
+    public async Task<string?> PublicarBaseMensalCompartilhadaAsync(
+        string pastaRaizCompartilhada,
+        string caminhoArquivoLocal,
+        string? competencia = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(pastaRaizCompartilhada)
+            || !Directory.Exists(pastaRaizCompartilhada)
+            || string.IsNullOrWhiteSpace(caminhoArquivoLocal)
+            || !File.Exists(caminhoArquivoLocal))
+        {
+            return null;
+        }
+
+        InicializarEstruturaCompartilhada(pastaRaizCompartilhada);
+        string pastaBase = Path.Combine(pastaRaizCompartilhada, PastaBaseMensal);
+
+        string? competenciaLocal = ArquivoBaseMensal.CompetenciaValida(competencia)
+            ? competencia
+            : ArquivoBaseMensal.TentarExtrairCompetencia(caminhoArquivoLocal, out string extraida)
+                ? extraida
+                : null;
+
+        // Não publica uma base mais antiga sobre uma competência compartilhada mais recente.
+        string? existenteMaisRecente = ArquivoBaseMensal.LocalizarMaisRecenteNoDiretorio(pastaBase);
+        if (!string.IsNullOrWhiteSpace(existenteMaisRecente)
+            && ArquivoBaseMensal.TentarExtrairCompetencia(existenteMaisRecente, out string competenciaCompartilhada)
+            && ArquivoBaseMensal.CompetenciaValida(competenciaLocal)
+            && ArquivoBaseMensal.CompararCompetencias(competenciaLocal, competenciaCompartilhada) < 0)
+        {
+            return existenteMaisRecente;
+        }
+
+        string nomeDestino = ArquivoBaseMensal.GerarNomeArquivo(competenciaLocal);
+        string caminhoDestino = Path.Combine(pastaBase, nomeDestino);
+
+        if (Path.GetFullPath(caminhoArquivoLocal).Equals(Path.GetFullPath(caminhoDestino), StringComparison.OrdinalIgnoreCase))
+        {
+            return caminhoDestino;
+        }
+
+        string caminhoTmp = $"{caminhoDestino}.tmp";
+        await using (var origem = new FileStream(caminhoArquivoLocal, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, useAsync: true))
+        await using (var destino = new FileStream(caminhoTmp, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024, useAsync: true))
+        {
+            await origem.CopyToAsync(destino, cancellationToken);
+        }
+
+        File.Move(caminhoTmp, caminhoDestino, overwrite: true);
+
+        if (ArquivoBaseMensal.EhArquivoMensalPadrao(caminhoDestino))
+        {
+            ArquivoBaseMensal.RemoverVersoesAnterioresNoDiretorio(pastaBase, caminhoDestino);
+        }
+
+        return caminhoDestino;
     }
 
     public async Task<ResultadoSincronizacaoEquipe> SincronizarEConsolidarAsync(
@@ -141,6 +241,9 @@ public sealed partial class TeamSyncService : ITeamSyncService
         await _cacheRepository.InicializarAsync(cancellationToken);
         InicializarEstruturaCompartilhada(pastaRaizCompartilhada);
 
+        // 0) Reenvia publicações pendentes da fila local para esta equipe.
+        await ReenviarPublicacoesPendentesAsync(pastaRaizCompartilhada, cancellationToken);
+
         string pastaConsolidado = Path.Combine(pastaRaizCompartilhada, PastaConsolidado);
         string pastaConsultas = Path.Combine(pastaRaizCompartilhada, PastaConsultas);
 
@@ -155,18 +258,25 @@ public sealed partial class TeamSyncService : ITeamSyncService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (await _cacheRepository.ArquivoSyncJaImportadoAsync(arquivo.Name, arquivo.Length, cancellationToken))
+            string chaveArquivo = await CalcularChaveArquivoAsync(arquivo.FullName, arquivo.Name, cancellationToken);
+            if (await _cacheRepository.ArquivoSyncJaImportadoAsync(chaveArquivo, arquivo.Length, cancellationToken)
+                || await _cacheRepository.ArquivoSyncJaImportadoAsync(arquivo.Name, arquivo.Length, cancellationToken))
             {
                 continue;
             }
 
-            List<RegistroCacheEmpresa> registrosArquivo = await LerRegistrosJsonlAsync(arquivo.FullName, cancellationToken);
+            (bool leituraValida, List<RegistroCacheEmpresa> registrosArquivo) = await LerRegistrosJsonlAsync(arquivo.FullName, cancellationToken);
+            if (!leituraValida)
+            {
+                continue;
+            }
+
             if (registrosArquivo.Count > 0)
             {
                 empresasMescladas += await _cacheRepository.MesclarCacheMaisRecenteAsync(registrosArquivo, cancellationToken);
             }
 
-            await _cacheRepository.RegistrarArquivoSyncImportadoAsync(arquivo.Name, arquivo.Length, cancellationToken);
+            await _cacheRepository.RegistrarArquivoSyncImportadoAsync(chaveArquivo, arquivo.Length, cancellationToken);
             arquivosImportados++;
         }
 
@@ -179,9 +289,9 @@ public sealed partial class TeamSyncService : ITeamSyncService
             margemSeguranca,
             cancellationToken);
 
-        // 3) Detecta automaticamente Simples.zip e feed de atualizações compartilhados na mesma pasta.
-        string simplesCompartilhado = Path.Combine(pastaRaizCompartilhada, PastaBaseMensal, "Simples.zip");
-        string? caminhoBaseMensal = File.Exists(simplesCompartilhado) ? simplesCompartilhado : null;
+        // 3) Detecta automaticamente a base mensal mais recente (Simples_MM_AAAA.zip ou Simples.zip) e feed de atualizações.
+        string pastaBaseMensal = Path.Combine(pastaRaizCompartilhada, PastaBaseMensal);
+        string? caminhoBaseMensal = ArquivoBaseMensal.LocalizarMaisRecenteNoDiretorio(pastaBaseMensal);
 
         string pastaAtualizacoes = Path.Combine(pastaRaizCompartilhada, PastaAtualizacoes);
         bool possuiFeedUpdate = File.Exists(Path.Combine(pastaAtualizacoes, "releases.win.json"))
@@ -234,24 +344,44 @@ public sealed partial class TeamSyncService : ITeamSyncService
 
         // Mescla todos os snapshots atuais + deltas elegíveis mantendo sempre o registro mais recente por CNPJ.
         var mapaConsolidado = new Dictionary<string, RegistroCacheEmpresa>(StringComparer.Ordinal);
+        var arquivosLidosComSucesso = new List<FileInfo>();
         foreach (FileInfo arquivo in snapshotsExistentes.Concat(deltasElegiveis))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            List<RegistroCacheEmpresa> registros = await LerRegistrosJsonlAsync(arquivo.FullName, cancellationToken);
+            (bool leituraValida, List<RegistroCacheEmpresa> registros) = await LerRegistrosJsonlAsync(arquivo.FullName, cancellationToken);
+            if (!leituraValida)
+            {
+                continue;
+            }
+
+            arquivosLidosComSucesso.Add(arquivo);
             foreach (RegistroCacheEmpresa reg in registros)
             {
-                if (!mapaConsolidado.TryGetValue(reg.CnpjCompleto, out RegistroCacheEmpresa? atual)
-                    || reg.UltimaVerificacaoUtc >= atual.UltimaVerificacaoUtc)
+                if (!mapaConsolidado.TryGetValue(reg.CnpjCompleto, out RegistroCacheEmpresa? atual))
                 {
-                    // Preserva detalhes (+ Mais informações) caso o registro mais recente não os possua.
-                    DetalhesConsultaPortal? detalhesFinal = reg.Detalhes ?? atual?.Detalhes;
-                    string? razaoFinal = !string.IsNullOrWhiteSpace(reg.RazaoSocial) ? reg.RazaoSocial : atual?.RazaoSocial;
+                    mapaConsolidado[reg.CnpjCompleto] = reg;
+                }
+                else if (reg.UltimaVerificacaoUtc >= atual.UltimaVerificacaoUtc)
+                {
+                    // Preserva detalhes (+ Mais informações) e razão social caso o registro mais recente não os possua.
+                    DetalhesConsultaPortal? detalhesFinal = reg.Detalhes ?? atual.Detalhes;
+                    string? razaoFinal = !string.IsNullOrWhiteSpace(reg.RazaoSocial) ? reg.RazaoSocial : atual.RazaoSocial;
                     mapaConsolidado[reg.CnpjCompleto] = reg with { Detalhes = detalhesFinal, RazaoSocial = razaoFinal };
+                }
+                else
+                {
+                    // Mesmo sendo anterior, recupera detalhes ou razão social ausentes no registro mais recente.
+                    DetalhesConsultaPortal? detalhesFinal = atual.Detalhes ?? reg.Detalhes;
+                    string? razaoFinal = !string.IsNullOrWhiteSpace(atual.RazaoSocial) ? atual.RazaoSocial : reg.RazaoSocial;
+                    if (!ReferenceEquals(detalhesFinal, atual.Detalhes) || !string.Equals(razaoFinal, atual.RazaoSocial, StringComparison.Ordinal))
+                    {
+                        mapaConsolidado[reg.CnpjCompleto] = atual with { Detalhes = detalhesFinal, RazaoSocial = razaoFinal };
+                    }
                 }
             }
         }
 
-        if (mapaConsolidado.Count == 0)
+        if (mapaConsolidado.Count == 0 || arquivosLidosComSucesso.Count == 0)
         {
             return (false, 0);
         }
@@ -273,12 +403,20 @@ public sealed partial class TeamSyncService : ITeamSyncService
         await File.WriteAllTextAsync(caminhoTmp, sb.ToString(), Encoding.UTF8, cancellationToken);
         File.Move(caminhoTmp, caminhoNovo, overwrite: false);
 
+        // Verifica o snapshot gravado antes de remover os arquivos originais.
+        (bool snapshotValido, List<RegistroCacheEmpresa> verificacao) = await LerRegistrosJsonlAsync(caminhoNovo, cancellationToken);
+        if (!snapshotValido || verificacao.Count != mapaConsolidado.Count)
+        {
+            return (false, 0);
+        }
+
         long tamanhoNovo = new FileInfo(caminhoNovo).Length;
-        await _cacheRepository.RegistrarArquivoSyncImportadoAsync(nomeNovoSnapshot, tamanhoNovo, cancellationToken);
+        string chaveNovo = await CalcularChaveArquivoAsync(caminhoNovo, nomeNovoSnapshot, cancellationToken);
+        await _cacheRepository.RegistrarArquivoSyncImportadoAsync(chaveNovo, tamanhoNovo, cancellationToken);
 
         // Remove os deltas absorvidos e os snapshots antigos substituídos (falhas de lock do OneDrive são ignoradas com segurança).
         int removidos = 0;
-        foreach (FileInfo antigo in deltasElegiveis.Concat(snapshotsExistentes))
+        foreach (FileInfo antigo in arquivosLidosComSucesso)
         {
             try
             {
@@ -309,11 +447,14 @@ public sealed partial class TeamSyncService : ITeamSyncService
             .OrderBy(f => f.Name, StringComparer.Ordinal);
     }
 
-    private static async Task<List<RegistroCacheEmpresa>> LerRegistrosJsonlAsync(
+    private static async Task<(bool LeituraValida, List<RegistroCacheEmpresa> Registros)> LerRegistrosJsonlAsync(
         string caminhoArquivo,
         CancellationToken cancellationToken)
     {
         var lista = new List<RegistroCacheEmpresa>();
+        int linhasNaoVazias = 0;
+        int linhasInvalidas = 0;
+
         try
         {
             await using var fs = new FileStream(caminhoArquivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -327,6 +468,7 @@ public sealed partial class TeamSyncService : ITeamSyncService
                     continue;
                 }
 
+                linhasNaoVazias++;
                 try
                 {
                     RegistroCacheEmpresa? reg = JsonSerializer.Deserialize<RegistroCacheEmpresa>(linha, JsonOptions);
@@ -340,22 +482,120 @@ public sealed partial class TeamSyncService : ITeamSyncService
                                 CnpjCompleto = cnpjNorm,
                                 CnpjBasico = CnpjNormalizer.ExtrairCnpjBasico(cnpjNorm)
                             });
+                            continue;
                         }
                     }
+
+                    linhasInvalidas++;
                 }
                 catch
                 {
-                    // Ignora linha malformada sem interromper a importação dos demais registros.
+                    linhasInvalidas++;
                 }
             }
         }
         catch
         {
-            // Arquivo ainda em trânsito/lock pelo OneDrive: será lido na próxima abertura.
+            // Arquivo ainda em trânsito/lock pelo OneDrive: não marca como importado para tentar novamente depois.
+            return (false, lista);
         }
 
-        return lista;
+        // Se o arquivo tinha conteúdo mas nenhuma linha válida foi aproveitada, considera leitura inválida.
+        if (linhasNaoVazias > 0 && lista.Count == 0 && linhasInvalidas > 0)
+        {
+            return (false, lista);
+        }
+
+        return (true, lista);
     }
+
+    private static async Task<string> CalcularChaveArquivoAsync(
+        string caminhoArquivo,
+        string nomeArquivo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var fs = new FileStream(caminhoArquivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            byte[] hash = await SHA256.HashDataAsync(fs, cancellationToken);
+            return $"{nomeArquivo}|{Convert.ToHexString(hash)[..16]}";
+        }
+        catch
+        {
+            return nomeArquivo;
+        }
+    }
+
+    private async Task EnfileirarPublicacaoPendenteAsync(
+        string pastaEquipe,
+        List<RegistroCacheEmpresa> registros,
+        string? nomeUsuario,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            string pastaFila = ObterDiretorioFilaEquipe(pastaEquipe);
+            Directory.CreateDirectory(pastaFila);
+            string arquivo = Path.Combine(pastaFila, $"{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.json");
+            var payload = new PublicacaoPendentePayload(pastaEquipe, nomeUsuario, registros);
+            await File.WriteAllTextAsync(arquivo, JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, cancellationToken);
+        }
+        catch
+        {
+            // Ignora falha ao gravar fila local.
+        }
+    }
+
+    private async Task ReenviarPublicacoesPendentesAsync(string pastaEquipe, CancellationToken cancellationToken)
+    {
+        string pastaFila = ObterDiretorioFilaEquipe(pastaEquipe);
+        if (!Directory.Exists(pastaFila))
+        {
+            return;
+        }
+
+        foreach (string arquivo in Directory.EnumerateFiles(pastaFila, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                string json = await File.ReadAllTextAsync(arquivo, Encoding.UTF8, cancellationToken);
+                PublicacaoPendentePayload? payload = JsonSerializer.Deserialize<PublicacaoPendentePayload>(json, JsonOptions);
+                if (payload is null || payload.Registros.Count == 0)
+                {
+                    File.Delete(arquivo);
+                    continue;
+                }
+
+                ResultadoPublicacaoEquipe res = await GravarArquivoConsultasAsync(
+                    pastaEquipe,
+                    payload.Registros,
+                    payload.NomeUsuario,
+                    cancellationToken);
+
+                if (res.Publicado)
+                {
+                    File.Delete(arquivo);
+                }
+            }
+            catch
+            {
+                // Mantém na fila para a próxima tentativa.
+            }
+        }
+    }
+
+    private string ObterDiretorioFilaEquipe(string pastaEquipe)
+    {
+        string normalizada = Path.GetFullPath(pastaEquipe.Trim()).ToLowerInvariant();
+        string hashEquipe = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizada)))[..12];
+        return Path.Combine(_diretorioFilaPendente, hashEquipe);
+    }
+
+    private sealed record PublicacaoPendentePayload(
+        string PastaEquipe,
+        string? NomeUsuario,
+        List<RegistroCacheEmpresa> Registros);
 
     private static string SanitizarUsuario(string usuario)
     {

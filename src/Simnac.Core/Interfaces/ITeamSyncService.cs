@@ -32,4 +32,14 @@ public interface ITeamSyncService
         bool forcarConsolidacao = false,
         TimeSpan? idadeMinimaSeguranca = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Publica uma base mensal local na pasta base_mensal\ da equipe (evitando sobrescrever competência mais recente)
+    /// e limpa versões anteriores no padrão Simples_MM_AAAA.zip após sucesso.
+    /// </summary>
+    Task<string?> PublicarBaseMensalCompartilhadaAsync(
+        string pastaRaizCompartilhada,
+        string caminhoArquivoLocal,
+        string? competencia = null,
+        CancellationToken cancellationToken = default);
 }

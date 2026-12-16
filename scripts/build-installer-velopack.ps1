@@ -3,10 +3,11 @@
 # Uso no Windows: powershell -ExecutionPolicy Bypass -File .\scripts\build-installer-velopack.ps1 -Version 1.0.0
 
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.6",
     [string]$PublishDir = ".\publish\Simnac-win-x64",
     [string]$OutputDir = ".\publish\releases",
-    [string]$SignParams = ""
+    [string]$SignParams = "",
+    [string]$AssistenteSignParams = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -66,7 +67,35 @@ if (-not [string]::IsNullOrWhiteSpace($SignParams)) {
 & vpk @vpkArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+Write-Host "5/5 Gerando assistente nativo de instalação (Instalar-Simnac.exe) com Velopack incorporado..." -ForegroundColor Cyan
+$setupVelopack = Join-Path $OutputDir "Simnac-win-Setup.exe"
+$payloadDir = ".\src\Simnac.Instalador\Payload"
+New-Item -ItemType Directory -Force -Path $payloadDir | Out-Null
+Copy-Item -Force $setupVelopack (Join-Path $payloadDir "Simnac-win-Setup.exe")
+
+$assistenteOut = Join-Path $OutputDir "assistente"
+dotnet publish .\src\Simnac.Instalador\Simnac.Instalador.csproj `
+    -c Release `
+    -r win-x64 `
+    --self-contained true `
+    -p:PublishSingleFile=true `
+    -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:Version=$Version `
+    -o $assistenteOut
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$assistenteExe = Join-Path $assistenteOut "Instalar-Simnac.exe"
+$assistenteFinal = Join-Path $OutputDir "Instalar-Simnac.exe"
+Copy-Item -Force $assistenteExe $assistenteFinal
+
+if (-not [string]::IsNullOrWhiteSpace($AssistenteSignParams)) {
+    Write-Host "Assinando assistente externo separadamente..." -ForegroundColor Cyan
+    & signtool sign $AssistenteSignParams.Split(' ') $assistenteFinal
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
 Write-Host ""
 Write-Host "Instalador gerado com sucesso em: $OutputDir" -ForegroundColor Green
-Write-Host "Arquivo principal para distribuir ao time: $OutputDir\Simnac-win-Setup.exe" -ForegroundColor Green
-Write-Host "Para auto-update em rede interna, copie todo o conteúdo de '$OutputDir' para a pasta compartilhada configurada em Configurações -> Avançado." -ForegroundColor Gray
+Write-Host "Assistente para distribuir ao time: $assistenteFinal" -ForegroundColor Green
+Write-Host "Instalador Velopack base: $setupVelopack" -ForegroundColor Gray
+Write-Host "Para auto-update em rede interna, copie o conteúdo de '$OutputDir' para a pasta atualizacoes\ compartilhada." -ForegroundColor Gray

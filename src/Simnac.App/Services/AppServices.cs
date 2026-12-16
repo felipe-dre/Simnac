@@ -35,8 +35,38 @@ public static class AppServices
         CacheRepository);
 
     /// <summary>
+    /// Associa uma nova pasta da equipe às configurações. Quando a pasta muda, limpa referências automáticas
+    /// à base mensal e ao feed de atualizações da equipe anterior.
+    /// </summary>
+    public static void AssociarPastaEquipe(string? novaPasta)
+    {
+        AppUserSettings atual = Settings.Atual;
+        string pastaAnterior = atual.PastaCompartilhadaEquipe?.Trim() ?? string.Empty;
+        string pastaNova = novaPasta?.Trim() ?? string.Empty;
+
+        if (!string.Equals(pastaAnterior, pastaNova, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.IsNullOrWhiteSpace(pastaAnterior))
+            {
+                if (CaminhoEstaDentroDe(atual.CaminhoBaseSimples, pastaAnterior))
+                {
+                    atual.CaminhoBaseSimples = string.Empty;
+                }
+
+                if (CaminhoEstaDentroDe(atual.OrigemAtualizacaoApp, pastaAnterior))
+                {
+                    atual.OrigemAtualizacaoApp = AppUpdateService.UrlPadraoGitHub;
+                }
+            }
+
+            atual.PastaCompartilhadaEquipe = pastaNova;
+            Settings.Salvar(atual);
+        }
+    }
+
+    /// <summary>
     /// Executa sincronização e consolidação automática se o usuário tiver uma pasta SharePoint/OneDrive configurada.
-    /// Também vincula automaticamente base_mensal\Simples.zip e atualizacoes\ quando presentes na pasta da equipe.
+    /// Também vincula automaticamente a base mensal mais recente em base_mensal\ e o feed em atualizacoes\ quando presentes.
     /// </summary>
     public static async Task<Simnac.Core.Models.ResultadoSincronizacaoEquipe?> SincronizarEquipeSeConfiguradoAsync(
         bool forcarConsolidacao = false,
@@ -58,11 +88,22 @@ public static class AppServices
             bool alterouConfig = false;
             AppUserSettings atual = Settings.Atual;
 
-            if (!string.IsNullOrWhiteSpace(res.CaminhoBaseMensalCompartilhada)
-                && string.IsNullOrWhiteSpace(atual.CaminhoBaseSimples))
+            if (!string.IsNullOrWhiteSpace(res.CaminhoBaseMensalCompartilhada))
             {
-                atual.CaminhoBaseSimples = res.CaminhoBaseMensalCompartilhada;
-                alterouConfig = true;
+                bool semBaseAtual = string.IsNullOrWhiteSpace(atual.CaminhoBaseSimples) || !File.Exists(atual.CaminhoBaseSimples);
+                bool baseAtualDaEquipe = CaminhoEstaDentroDe(atual.CaminhoBaseSimples, pasta);
+                bool compartilhadaMaisRecente = ArquivoBaseMensal.TentarExtrairCompetencia(res.CaminhoBaseMensalCompartilhada, out string compComp)
+                    && (!ArquivoBaseMensal.TentarExtrairCompetencia(atual.CaminhoBaseSimples, out string compAtual)
+                        || ArquivoBaseMensal.CompararCompetencias(compComp, compAtual) > 0);
+
+                if (semBaseAtual || baseAtualDaEquipe || compartilhadaMaisRecente)
+                {
+                    if (!string.Equals(atual.CaminhoBaseSimples, res.CaminhoBaseMensalCompartilhada, StringComparison.OrdinalIgnoreCase))
+                    {
+                        atual.CaminhoBaseSimples = res.CaminhoBaseMensalCompartilhada;
+                        alterouConfig = true;
+                    }
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(res.CaminhoAtualizacoesCompartilhado)
@@ -84,6 +125,26 @@ public static class AppServices
         {
             Logger.Erro("Erro na sincronização automática com a pasta compartilhada da equipe.", ex);
             return null;
+        }
+    }
+
+    private static bool CaminhoEstaDentroDe(string? caminho, string? diretorioBase)
+    {
+        if (string.IsNullOrWhiteSpace(caminho) || string.IsNullOrWhiteSpace(diretorioBase))
+        {
+            return false;
+        }
+
+        try
+        {
+            string fullCaminho = Path.GetFullPath(caminho);
+            string fullBase = Path.GetFullPath(diretorioBase).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            return fullCaminho.StartsWith(fullBase, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 

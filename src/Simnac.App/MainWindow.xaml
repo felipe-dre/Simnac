@@ -36,7 +36,7 @@
             SelectionChanged="NavView_SelectionChanged">
 
             <NavigationView.PaneHeader>
-                <Grid Padding="14,10,12,8" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Grid Padding="14,10,12,8" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <Border
                         Width="28"
                         Height="28"
@@ -55,15 +55,6 @@
                             FontSize="11"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
-                    <Button
-                        Grid.Column="2"
-                        ToolTipService.ToolTip="Alternar tema Claro/Escuro"
-                        Click="AlternarTemaRapido_Click"
-                        Padding="6"
-                        Background="Transparent"
-                        BorderThickness="0">
-                        <FontIcon Glyph="&#xE793;" FontSize="14" />
-                    </Button>
                 </Grid>
             </NavigationView.PaneHeader>
 

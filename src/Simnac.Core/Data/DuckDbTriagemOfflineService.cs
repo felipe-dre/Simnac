@@ -16,6 +16,9 @@ namespace Simnac.Core.Data;
 public sealed class DuckDbTriagemOfflineService : ITriagemOfflineService
 {
     private readonly string _diretorioExtracaoCache;
+    private readonly SemaphoreSlim _semaforoAcesso = new(1, 1);
+    private string? _ultimaAssinaturaContagem;
+    private long _ultimaContagemRegistros;
 
     public DuckDbTriagemOfflineService(string? diretorioExtracaoCache = null)
     {
@@ -81,46 +84,54 @@ public sealed class DuckDbTriagemOfflineService : ITriagemOfflineService
             return resultado;
         }
 
-        string caminhoParaDuckDb = await PrepararArquivoParaLeituraAsync(caminhoArquivoBase, progresso, cancellationToken);
-        bool isParquet = Path.GetExtension(caminhoParaDuckDb).Equals(".parquet", StringComparison.OrdinalIgnoreCase);
-
-        progresso?.Report($"Executando cruzamento DuckDB para {chavesUnicas.Count:N0} CNPJs básicos...");
-
-        await using var connection = new DuckDBConnection("DataSource=:memory:");
-        await connection.OpenAsync(cancellationToken);
-
-        await CriarEPopularTabelaTemporariaAsync(connection, chavesUnicas, cancellationToken);
-
-        string sql = isParquet
-            ? MontarSqlParquet(caminhoParaDuckDb)
-            : MontarSqlCsvReceita(caminhoParaDuckDb);
-
-        await using var cmd = connection.CreateCommand();
-        cmd.CommandText = sql;
-
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        await _semaforoAcesso.WaitAsync(cancellationToken);
+        try
         {
-            string cnpjBasico = reader.GetString(0);
-            string opcaoSimples = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
-            string? dataOpcaoSimples = NormalizarDataRfb(reader.IsDBNull(2) ? null : reader.GetString(2));
-            string? dataExclusaoSimples = NormalizarDataRfb(reader.IsDBNull(3) ? null : reader.GetString(3));
-            string opcaoMei = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
-            string? dataOpcaoMei = NormalizarDataRfb(reader.IsDBNull(5) ? null : reader.GetString(5));
-            string? dataExclusaoMei = NormalizarDataRfb(reader.IsDBNull(6) ? null : reader.GetString(6));
+            string caminhoParaDuckDb = await PrepararArquivoParaLeituraAsync(caminhoArquivoBase, progresso, cancellationToken);
+            bool isParquet = Path.GetExtension(caminhoParaDuckDb).Equals(".parquet", StringComparison.OrdinalIgnoreCase);
 
-            resultado[cnpjBasico] = new RegistroSimplesOffline(
-                CnpjBasico: cnpjBasico,
-                OptanteSimples: opcaoSimples.Equals("S", StringComparison.OrdinalIgnoreCase),
-                DataOpcaoSimples: dataOpcaoSimples,
-                DataExclusaoSimples: dataExclusaoSimples,
-                OptanteMei: opcaoMei.Equals("S", StringComparison.OrdinalIgnoreCase),
-                DataOpcaoMei: dataOpcaoMei,
-                DataExclusaoMei: dataExclusaoMei);
+            progresso?.Report($"Executando cruzamento DuckDB para {chavesUnicas.Count:N0} CNPJs básicos...");
+
+            await using var connection = new DuckDBConnection("DataSource=:memory:");
+            await connection.OpenAsync(cancellationToken);
+
+            await CriarEPopularTabelaTemporariaAsync(connection, chavesUnicas, cancellationToken);
+
+            string sql = isParquet
+                ? MontarSqlParquet(caminhoParaDuckDb)
+                : MontarSqlCsvReceita(caminhoParaDuckDb);
+
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = sql;
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                string cnpjBasico = reader.GetString(0);
+                string opcaoSimples = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                string? dataOpcaoSimples = NormalizarDataRfb(reader.IsDBNull(2) ? null : reader.GetString(2));
+                string? dataExclusaoSimples = NormalizarDataRfb(reader.IsDBNull(3) ? null : reader.GetString(3));
+                string opcaoMei = reader.IsDBNull(4) ? string.Empty : reader.GetString(4);
+                string? dataOpcaoMei = NormalizarDataRfb(reader.IsDBNull(5) ? null : reader.GetString(5));
+                string? dataExclusaoMei = NormalizarDataRfb(reader.IsDBNull(6) ? null : reader.GetString(6));
+
+                resultado[cnpjBasico] = new RegistroSimplesOffline(
+                    CnpjBasico: cnpjBasico,
+                    OptanteSimples: opcaoSimples.Equals("S", StringComparison.OrdinalIgnoreCase),
+                    DataOpcaoSimples: dataOpcaoSimples,
+                    DataExclusaoSimples: dataExclusaoSimples,
+                    OptanteMei: opcaoMei.Equals("S", StringComparison.OrdinalIgnoreCase),
+                    DataOpcaoMei: dataOpcaoMei,
+                    DataExclusaoMei: dataExclusaoMei);
+            }
+
+            progresso?.Report($"Triagem offline concluída: {resultado.Count:N0} CNPJs localizados na base pública.");
+            return resultado;
         }
-
-        progresso?.Report($"Triagem offline concluída: {resultado.Count:N0} CNPJs localizados na base pública.");
-        return resultado;
+        finally
+        {
+            _semaforoAcesso.Release();
+        }
     }
 
     /// <summary>
@@ -135,55 +146,77 @@ public sealed class DuckDbTriagemOfflineService : ITriagemOfflineService
             return 0;
         }
 
-        string caminhoPreparado = await PrepararArquivoParaLeituraAsync(caminhoArquivoBase, null, cancellationToken);
-        if (Path.GetExtension(caminhoPreparado).Equals(".parquet", StringComparison.OrdinalIgnoreCase))
+        await _semaforoAcesso.WaitAsync(cancellationToken);
+        try
         {
-            await using var connection = new DuckDBConnection("DataSource=:memory:");
-            await connection.OpenAsync(cancellationToken);
-            await using var cmd = connection.CreateCommand();
-            string escaped = caminhoPreparado.Replace("\\", "/").Replace("'", "''");
-            cmd.CommandText = $"SELECT COUNT(*) FROM read_parquet('{escaped}');";
-            object? scalar = await cmd.ExecuteScalarAsync(cancellationToken);
-            return scalar is null ? 0 : Convert.ToInt64(scalar);
-        }
-
-        // Varredura rápida de quebras de linha em blocos de 1 MB (baixo consumo de RAM para arquivos de >3 GB).
-        const int bufferSize = 1024 * 1024;
-        byte[] buffer = new byte[bufferSize];
-        long linhas = 0;
-        byte ultimoByte = 0;
-        bool possuiConteudo = false;
-
-        await using var stream = new FileStream(
-            caminhoPreparado,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            bufferSize,
-            FileOptions.SequentialScan | FileOptions.Asynchronous);
-
-        int lidos;
-        while ((lidos = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
-        {
-            possuiConteudo = true;
-            for (int i = 0; i < lidos; i++)
+            var infoArquivo = new FileInfo(caminhoArquivoBase);
+            string assinaturaAtual = $"{infoArquivo.FullName}|{infoArquivo.Length}|{infoArquivo.LastWriteTimeUtc.Ticks}";
+            if (string.Equals(_ultimaAssinaturaContagem, assinaturaAtual, StringComparison.Ordinal))
             {
-                if (buffer[i] == (byte)'\n')
+                return _ultimaContagemRegistros;
+            }
+
+            string caminhoPreparado = await PrepararArquivoParaLeituraAsync(caminhoArquivoBase, null, cancellationToken);
+            long total;
+            if (Path.GetExtension(caminhoPreparado).Equals(".parquet", StringComparison.OrdinalIgnoreCase))
+            {
+                await using var connection = new DuckDBConnection("DataSource=:memory:");
+                await connection.OpenAsync(cancellationToken);
+                await using var cmd = connection.CreateCommand();
+                string escaped = caminhoPreparado.Replace("\\", "/").Replace("'", "''");
+                cmd.CommandText = $"SELECT COUNT(*) FROM read_parquet('{escaped}');";
+                object? scalar = await cmd.ExecuteScalarAsync(cancellationToken);
+                total = scalar is null ? 0 : Convert.ToInt64(scalar);
+            }
+            else
+            {
+                // Varredura rápida de quebras de linha em blocos de 1 MB (baixo consumo de RAM para arquivos de >3 GB).
+                const int bufferSize = 1024 * 1024;
+                byte[] buffer = new byte[bufferSize];
+                long linhas = 0;
+                byte ultimoByte = 0;
+                bool possuiConteudo = false;
+
+                await using var stream = new FileStream(
+                    caminhoPreparado,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read,
+                    bufferSize,
+                    FileOptions.SequentialScan | FileOptions.Asynchronous);
+
+                int lidos;
+                while ((lidos = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                {
+                    possuiConteudo = true;
+                    for (int i = 0; i < lidos; i++)
+                    {
+                        if (buffer[i] == (byte)'\n')
+                        {
+                            linhas++;
+                        }
+                    }
+
+                    ultimoByte = buffer[lidos - 1];
+                }
+
+                // Se a última linha não terminar com '\n', contabiliza-a também.
+                if (possuiConteudo && ultimoByte != (byte)'\n')
                 {
                     linhas++;
                 }
+
+                total = linhas;
             }
 
-            ultimoByte = buffer[lidos - 1];
+            _ultimaAssinaturaContagem = assinaturaAtual;
+            _ultimaContagemRegistros = total;
+            return total;
         }
-
-        // Se a última linha não terminar com '\n', contabiliza-a também.
-        if (possuiConteudo && ultimoByte != (byte)'\n')
+        finally
         {
-            linhas++;
+            _semaforoAcesso.Release();
         }
-
-        return linhas;
     }
 
     /// <summary>

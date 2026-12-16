@@ -12,8 +12,10 @@ artifacts/
 *.sln.docstates
 *.cache
 *.log
+*.binlog
 *.nupkg
 *.snupkg
+src/Simnac.Instalador/Payload/
 TestResults/
 coverage/
 

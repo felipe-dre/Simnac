@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
 
         AppServices.MainWindowHandle = WindowNative.GetWindowHandle(this);
         AplicarIconeJanela();
+        LimiteJanela.Aplicar(this);
         AppServices.Notifications.Inicializar();
         AppServices.AplicarTemaCallback = AplicarTema;
         AppServices.NavegarParaCallback = NavegarPara;
@@ -136,18 +137,6 @@ public sealed partial class MainWindow : Window
             titleBar.ButtonHoverBackgroundColor = Color.FromArgb(24, 0, 0, 0);
             titleBar.ButtonInactiveForegroundColor = Color.FromArgb(150, 25, 25, 25);
         }
-    }
-
-    private void AlternarTemaRapido_Click(object sender, RoutedEventArgs e)
-    {
-        ElementTheme proximo = RootContainer.ActualTheme == ElementTheme.Dark
-            ? ElementTheme.Light
-            : ElementTheme.Dark;
-
-        AplicarTema(proximo);
-        AppUserSettings atual = AppServices.Settings.Atual;
-        atual.TemaAplicacao = proximo == ElementTheme.Dark ? "Dark" : "Light";
-        AppServices.Settings.Salvar(atual);
     }
 
     private void NavegarPara(string tag)

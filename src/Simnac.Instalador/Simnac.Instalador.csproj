@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>..\Simnac.App\Assets\simnac.ico</ApplicationIcon>
+    <AssemblyName>Instalar-Simnac</AssemblyName>
+    <RootNamespace>Simnac.Instalador</RootNamespace>
+    <Version>1.0.6</Version>
+    <Product>Instalar Simnac</Product>
+    <Authors>DM&amp;T</Authors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Simnac.Core\Simnac.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Payload\Simnac-win-Setup.exe')">
+    <EmbeddedResource Include="Payload\Simnac-win-Setup.exe" LogicalName="Simnac.Instalador.Payload.Simnac-win-Setup.exe" />
+  </ItemGroup>
+</Project>

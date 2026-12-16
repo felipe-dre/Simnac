@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Simnac.App", "src\Simnac.Ap
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Simnac.Tests", "tests\Simnac.Tests\Simnac.Tests.csproj", "{D72E4B83-1A64-4E19-A342-9D5E63F9E303}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Simnac.Instalador", "src\Simnac.Instalador\Simnac.Instalador.csproj", "{E83F5C94-2B75-4F2A-B453-0E6F740AF404}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -55,6 +57,18 @@ Global
 		{D72E4B83-1A64-4E19-A342-9D5E63F9E303}.Release|x64.Build.0 = Release|Any CPU
 		{D72E4B83-1A64-4E19-A342-9D5E63F9E303}.Release|x86.ActiveCfg = Release|Any CPU
 		{D72E4B83-1A64-4E19-A342-9D5E63F9E303}.Release|x86.Build.0 = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|x64.Build.0 = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Debug|x86.Build.0 = Debug|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|ARM64.Build.0 = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|x64.ActiveCfg = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|x64.Build.0 = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|x86.ActiveCfg = Release|Any CPU
+		{E83F5C94-2B75-4F2A-B453-0E6F740AF404}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
