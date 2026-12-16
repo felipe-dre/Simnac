@@ -10,10 +10,10 @@
         HorizontalScrollBarVisibility="Disabled"
         HorizontalContentAlignment="Stretch"
         VerticalScrollBarVisibility="Auto">
-        <Grid Padding="28,20,28,32" HorizontalAlignment="Stretch">
-            <StackPanel Spacing="18" MaxWidth="980" HorizontalAlignment="Stretch">
+        <Grid Padding="28,20,28,24" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="18" HorizontalAlignment="Stretch">
                 <!-- Cabeçalho Hero Dow Blue -->
-                <Border Background="{StaticResource DowHeroGradientBrush}" CornerRadius="12" Padding="24,18">
+                <Border Background="{StaticResource DowHeroGradientBrush}" CornerRadius="10" Padding="24,18">
                     <StackPanel Spacing="4">
                         <TextBlock Text="ETAPA 1 · TRIAGEM AUTOMÁTICA" FontSize="11" FontWeight="Bold" Foreground="#FF8DA3" />
                         <TextBlock Text="Analisar Planilha de CNPJs" FontSize="24" FontWeight="Bold" Foreground="White" />

@@ -234,7 +234,7 @@ public partial class MotorWebViewViewModel : ObservableObject
         }
 
         string? destino = await AppServices.FilePicker.SelecionarDestinoExportacaoAsync(
-            $"Simnac_Lote_{loteId.Value}",
+            $"Simnac_{DateTime.Now:yyyyMMdd_HHmmss}",
             "Arquivo CSV (UTF-8)",
             ".csv");
 
@@ -260,7 +260,7 @@ public partial class MotorWebViewViewModel : ObservableObject
         }
 
         string? destino = await AppServices.FilePicker.SelecionarDestinoExportacaoAsync(
-            $"Simnac_Lote_{loteId.Value}",
+            $"Simnac_{DateTime.Now:yyyyMMdd_HHmmss}",
             "Planilha Excel (.xlsx)",
             ".xlsx");
 

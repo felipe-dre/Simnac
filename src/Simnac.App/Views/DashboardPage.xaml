@@ -11,22 +11,17 @@
         HorizontalScrollBarVisibility="Disabled"
         HorizontalContentAlignment="Stretch"
         VerticalScrollBarVisibility="Auto">
-        <Grid Padding="28,20,28,32" HorizontalAlignment="Stretch">
-            <StackPanel Spacing="18" MaxWidth="1080" HorizontalAlignment="Stretch">
-                <!-- Banner Hero com identidade visual Dow (Dow Blue Gradient + CTA Dow Red) -->
+        <Grid Padding="28,20,28,24" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+                <!-- Banner Hero padrão Dow Blue sólido -->
                 <Border
                     Background="{StaticResource DowHeroGradientBrush}"
-                    CornerRadius="12"
-                    Padding="24,20">
+                    CornerRadius="10"
+                    Padding="24,18">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                         <StackPanel Spacing="4" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Border Background="#E80033" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
-                                    <TextBlock Text="SIMNAC · DM&amp;T" FontSize="10" FontWeight="Bold" Foreground="White" />
-                                </Border>
-                                <TextBlock Text="Simples Nacional &amp; IBS/CBS" FontSize="12" Foreground="#CCFFFFFF" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="Visão Geral" FontSize="26" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="VISÃO GERAL · PAINEL FISCAL" FontSize="11" FontWeight="Bold" Foreground="#FF8DA3" />
+                            <TextBlock Text="Visão Geral" FontSize="24" FontWeight="Bold" Foreground="White" />
                             <TextBlock
                                 Text="{x:Bind ViewModel.MensagemStatus, Mode=OneWay}"
                                 FontSize="13"
@@ -166,7 +161,7 @@
                                 <TextBlock Text="Total de CNPJs importados da planilha" FontWeight="SemiBold" />
                                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.FunilImportados, Mode=OneWay}" FontFamily="Consolas" FontWeight="Bold" Foreground="{ThemeResource DowBlueBrush}" />
                             </Grid>
-                            <ProgressBar Minimum="0" Maximum="100" Value="100" Foreground="{ThemeResource DowBlueBrush}" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.FunilImportadosPct, Mode=OneWay}" Foreground="{ThemeResource DowBlueBrush}" />
                         </StackPanel>
 
                         <StackPanel Spacing="6">

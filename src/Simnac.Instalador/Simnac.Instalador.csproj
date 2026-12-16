@@ -9,7 +9,7 @@
     <ApplicationIcon>..\Simnac.App\Assets\simnac.ico</ApplicationIcon>
     <AssemblyName>Instalar-Simnac</AssemblyName>
     <RootNamespace>Simnac.Instalador</RootNamespace>
-    <Version>1.0.11</Version>
+    <Version>1.0.12</Version>
     <Product>Instalar Simnac</Product>
     <Authors>DM&amp;T</Authors>
   </PropertyGroup>

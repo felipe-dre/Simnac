@@ -9,9 +9,9 @@
         HorizontalScrollBarVisibility="Disabled"
         HorizontalContentAlignment="Stretch"
         VerticalScrollBarVisibility="Auto">
-        <Grid Padding="28,20,28,32" HorizontalAlignment="Stretch">
-            <StackPanel Spacing="18" MaxWidth="960" HorizontalAlignment="Stretch">
-                <Border Background="{StaticResource DowHeroGradientBrush}" CornerRadius="12" Padding="24,18">
+        <Grid Padding="28,20,28,24" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+                <Border Background="{StaticResource DowHeroGradientBrush}" CornerRadius="10" Padding="24,18">
                     <StackPanel Spacing="4">
                         <TextBlock Text="GUIA RÁPIDO · DM&amp;T" FontSize="11" FontWeight="Bold" Foreground="#FF8DA3" />
                         <TextBlock Text="Ajuda — Como Usar o Simnac" FontSize="24" FontWeight="Bold" Foreground="White" />

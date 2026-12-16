@@ -51,6 +51,9 @@ public partial class DashboardViewModel : ObservableObject
     private int _funilWeb;
 
     [ObservableProperty]
+    private double _funilImportadosPct;
+
+    [ObservableProperty]
     private double _funilOfflinePct;
 
     [ObservableProperty]
@@ -153,6 +156,7 @@ public partial class DashboardViewModel : ObservableObject
                 FunilWeb = ultimo.TotalEnfileiradosWeb;
                 PendentesUltimoLote = ultimo.TotalEnfileiradosWeb;
 
+                FunilImportadosPct = 100;
                 FunilOfflinePct = Math.Round(ultimo.TotalDescartadosOffline * 100.0 / ultimo.TotalImportados, 1);
                 FunilCachePct = Math.Round(ultimo.TotalAtendidosPeloCache * 100.0 / ultimo.TotalImportados, 1);
                 FunilWebPct = Math.Round(ultimo.TotalEnfileiradosWeb * 100.0 / ultimo.TotalImportados, 1);
@@ -163,7 +167,7 @@ public partial class DashboardViewModel : ObservableObject
             {
                 NomeUltimoLote = "Nenhuma planilha analisada ainda";
                 FunilImportados = FunilOffline = FunilCache = FunilWeb = PendentesUltimoLote = 0;
-                FunilOfflinePct = FunilCachePct = FunilWebPct = 0;
+                FunilImportadosPct = FunilOfflinePct = FunilCachePct = FunilWebPct = 0;
                 EconomiaConsultasWeb = "0,0%";
             }
 

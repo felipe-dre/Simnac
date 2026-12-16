@@ -7,7 +7,7 @@
 
 ## Fase Atual
 
-**Fase 9 (`v1.0.11` — Identidade Visual Dow + Seletores Win32 COM + Auto-Ajuste Silencioso de Campos do Portal) concluída** → `Instalar-Simnac.exe` (`v1.0.11`) publicado e sincronizado com o GitHub.
+**Fase 9 (`v1.0.12` — Consultas em Segundo Plano sem Throttling, Simetria Full-Width, Colunas Redimensionáveis e Auto-Release GitHub) concluída** → `Instalar-Simnac.exe` (`v1.0.12`) publicado e tag `v1.0.12` disparada no GitHub Releases.
 
 ---
 
@@ -19,6 +19,11 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-16) — Fase 9.2 (`v1.0.12` — Consultas Minimizadas sem Throttling, Padronização Full-Width, Colunas Redimensionáveis e Exportação `Simnac_Dataehora`):**
+  - **Consultas com janela minimizada (`ReceitaWebViewService.cs`):** inicializado `CoreWebView2Environment` com flags `--disable-background-timer-throttling`, `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding` e `--disable-features=CalculateNativeWinOcclusion`, somado a retentativa automática (até 3x) e inclusão de itens `Erro`/`EmConsulta` ao retomar a fila.
+  - **Padronização visual full-width (`DashboardPage`, `TriagemPage`, `CachePage`, `AjudaPage`, `ConfiguracoesPage`, `MotorWebViewPage`):** removidos limites `MaxWidth`, unificado `Padding` e padronizado o banner sólido Dow Blue `#135193` em todas as telas com cabeçalho.
+  - **Empresas Consultadas (`CachePage.xaml`/`.cs`, `CacheViewModel.cs`):** adicionados divisores arrastáveis no cabeçalho para redimensionamento horizontal das colunas estilo Excel, busca automática com debounce (250 ms) e removido o botão redundante `Filtrar`.
+  - **Visão Geral e Exportação (`DashboardViewModel.cs`, `DashboardPage.xaml`, ViewModels):** corrigida barra de progresso de `Total de CNPJs importados` para `0%` quando não há lote (`FunilImportadosPct`) e padronizado nome dos arquivos exportados para `Simnac_yyyyMMdd_HHmmss`.
 - [x] **[Felipe S] (2026-12-16) — Fase 9.1 (`v1.0.10` → `v1.0.11` — Seletores Win32 COM, Exportação Excel na Consulta e Auto-Calibrador Silencioso do Portal):**
   - **Seletores nativos Win32 COM (`FilePickerService.cs`):** substituídos `FolderPicker`, `FileOpenPicker` e `FileSavePicker` WinRT por `IFileOpenDialog` e `IFileSaveDialog` nativos (com fallback seguro), corrigindo **Selecionar Pasta**, **Escolher Planilha**, **Procurar Base** e **Exportar Excel** no WinUI 3 Unpackaged.
   - **Tela de Consulta na Receita (`MotorWebViewPage.xaml`):** removida a opção **Exportar CSV**, mantendo apenas **Exportar Excel (.xlsx)**.

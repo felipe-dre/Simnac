@@ -7,6 +7,34 @@ using Simnac.Core.Services;
 
 namespace Simnac.App.ViewModels;
 
+/// <summary>
+/// Larguras dinâmicas das colunas da tabela "Empresas Consultadas" (redimensionáveis estilo Excel).
+/// </summary>
+public partial class LargurasColunasCache : ObservableObject
+{
+    [ObservableProperty] private double _cnpj = 150;
+    [ObservableProperty] private double _razao = 290;
+    [ObservableProperty] private double _simples = 200;
+    [ObservableProperty] private double _ibsCbs = 200;
+    [ObservableProperty] private double _origem = 140;
+    [ObservableProperty] private double _data = 140;
+    [ObservableProperty] private double _validade = 110;
+
+    public void Ajustar(string coluna, double delta)
+    {
+        switch (coluna)
+        {
+            case "cnpj": Cnpj = Math.Clamp(Cnpj + delta, 90, 320); break;
+            case "razao": Razao = Math.Clamp(Razao + delta, 120, 680); break;
+            case "simples": Simples = Math.Clamp(Simples + delta, 110, 420); break;
+            case "ibscbs": IbsCbs = Math.Clamp(IbsCbs + delta, 110, 420); break;
+            case "origem": Origem = Math.Clamp(Origem + delta, 90, 280); break;
+            case "data": Data = Math.Clamp(Data + delta, 100, 260); break;
+            case "validade": Validade = Math.Clamp(Validade + delta, 80, 220); break;
+        }
+    }
+}
+
 public sealed record CacheDisplayItem(
     string CnpjCompleto,
     string RazaoSocial,
@@ -14,16 +42,20 @@ public sealed record CacheDisplayItem(
     string StatusIbsCbs,
     string Origem,
     string UltimaVerificacao,
-    string ValidadeTexto);
+    string ValidadeTexto,
+    LargurasColunasCache Colunas);
 
 /// <summary>
 /// ViewModel da tela "Empresas Consultadas":
-/// busca por CNPJ/Razão Social, filtros contábeis claros e exportação para Excel da seleção filtrada ou da base completa.
-/// Autor: Felipe S — 2026-12-13
+/// busca em tempo real por CNPJ/Razão Social, filtros contábeis automáticos, colunas redimensionáveis
+/// e exportação para Excel com nome padrão Simnac_Dataehora.
+/// Autor: Felipe S — 2026-12-16
 /// </summary>
 public partial class CacheViewModel : ObservableObject
 {
     private List<RegistroCacheEmpresa> _ultimosFiltrados = new();
+
+    public LargurasColunasCache Colunas { get; } = new();
 
     [ObservableProperty]
     private string _filtroBusca = string.Empty;
@@ -67,7 +99,8 @@ public partial class CacheViewModel : ObservableObject
                     StatusIbsCbs: ExportadorResultadosService.TraduzirIbsCbs(reg.StatusIbsCbs),
                     Origem: reg.Origem == OrigemResultado.PortalReceitaWebView ? "Portal da Receita" : "Base Mensal",
                     UltimaVerificacao: reg.UltimaVerificacaoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
-                    ValidadeTexto: validade));
+                    ValidadeTexto: validade,
+                    Colunas: Colunas));
             }
 
             int totalGeral = await AppServices.CacheRepository.ContarTotalCacheAsync();
@@ -94,7 +127,7 @@ public partial class CacheViewModel : ObservableObject
         }
 
         string? destino = await AppServices.FilePicker.SelecionarDestinoExportacaoAsync(
-            $"Simnac_Empresas_Filtradas_{DateTime.Now:yyyyMMdd}",
+            $"Simnac_{DateTime.Now:yyyyMMdd_HHmmss}",
             "Planilha Excel (.xlsx)",
             ".xlsx");
 
@@ -126,7 +159,7 @@ public partial class CacheViewModel : ObservableObject
         }
 
         string? destino = await AppServices.FilePicker.SelecionarDestinoExportacaoAsync(
-            $"Simnac_Base_Completa_{DateTime.Now:yyyyMMdd}",
+            $"Simnac_{DateTime.Now:yyyyMMdd_HHmmss}",
             "Planilha Excel (.xlsx)",
             ".xlsx");
 

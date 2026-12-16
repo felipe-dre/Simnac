@@ -212,7 +212,7 @@ public partial class TriagemViewModel : ObservableObject
         }
 
         string? destino = await AppServices.FilePicker.SelecionarDestinoExportacaoAsync(
-            $"Simnac_Analise_Lote_{_ultimoLoteId.Value}",
+            $"Simnac_{DateTime.Now:yyyyMMdd_HHmmss}",
             "Planilha Excel (.xlsx)",
             ".xlsx");
 
