@@ -80,6 +80,22 @@ public static class AppServices
 
         try
         {
+            // Reenvia automaticamente consultas que ficaram pendentes de publicação (ex.: offline/OneDrive bloqueado).
+            await CacheRepository.InicializarAsync(cancellationToken);
+            var pendentesPublicacao = await CacheRepository.ListarPublicacoesPendentesAsync(pasta, cancellationToken);
+            if (pendentesPublicacao.Count > 0)
+            {
+                var pub = await TeamSync.PublicarConsultasAsync(pasta, pendentesPublicacao, cancellationToken: cancellationToken);
+                if (pub.Publicado)
+                {
+                    await CacheRepository.RemoverPublicacoesPendentesAsync(
+                        pasta,
+                        pendentesPublicacao.Select(r => r.CnpjCompleto),
+                        cancellationToken);
+                    Logger.Info($"Publicação pendente reenviada com sucesso: {pub.Mensagem}");
+                }
+            }
+
             var res = await TeamSync.SincronizarEConsolidarAsync(
                 pasta,
                 forcarConsolidacao: forcarConsolidacao,

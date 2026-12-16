@@ -8,6 +8,80 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Paleta oficial Dow Visual Identity Basics + transparência acrílica Windows 11 -->
+            <!-- Primárias: Dow Red (#E80033), Dow Slate Gray (#5B6770), White (#FFFFFF) -->
+            <!-- Secundárias: Dow Blue (#135193), Dow Teal (#00A8A8), Dow Gold (#D99400) -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#E80033" />
+                    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#C9002C" />
+                    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#A80025" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#E80033" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#C9002C" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#A80025" />
+                    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#C9002C" />
+                    <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#135193" />
+                    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#5B6770" />
+
+                    <!-- Menu lateral bem translúcido + cartões foscos -->
+                    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#E80033" />
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#48FFFFFF" />
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#48FFFFFF" />
+                    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#C4FFFFFF" />
+                    <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#96EDF2F7" />
+                    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#2E5B6770" />
+
+                    <!-- Tokens Dow para identidade visual rica -->
+                    <SolidColorBrush x:Key="DowRedBrush" Color="#E80033" />
+                    <SolidColorBrush x:Key="DowRedSoftBrush" Color="#1AE80033" />
+                    <SolidColorBrush x:Key="DowBlueBrush" Color="#135193" />
+                    <SolidColorBrush x:Key="DowBlueSoftBrush" Color="#16135193" />
+                    <SolidColorBrush x:Key="DowTealBrush" Color="#008F8C" />
+                    <SolidColorBrush x:Key="DowTealSoftBrush" Color="#16008F8C" />
+                    <SolidColorBrush x:Key="DowGoldBrush" Color="#C88200" />
+                    <SolidColorBrush x:Key="DowGoldSoftBrush" Color="#1AC88200" />
+                    <SolidColorBrush x:Key="DowSlateBrush" Color="#5B6770" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#E80033" />
+                    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FF2452" />
+                    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#B80028" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#E80033" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#C9002C" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#A80025" />
+                    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF5C7F" />
+                    <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#63A8EE" />
+                    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#A3B0BA" />
+
+                    <!-- Menu lateral bem translúcido + cartões foscos no tema escuro -->
+                    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#E80033" />
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#440E131A" />
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#440E131A" />
+                    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#A0192029" />
+                    <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#80232C38" />
+                    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#3D6B7A88" />
+
+                    <!-- Tokens Dow para identidade visual rica (tema escuro) -->
+                    <SolidColorBrush x:Key="DowRedBrush" Color="#FF456D" />
+                    <SolidColorBrush x:Key="DowRedSoftBrush" Color="#28E80033" />
+                    <SolidColorBrush x:Key="DowBlueBrush" Color="#5AA3EB" />
+                    <SolidColorBrush x:Key="DowBlueSoftBrush" Color="#28135193" />
+                    <SolidColorBrush x:Key="DowTealBrush" Color="#2AD1C9" />
+                    <SolidColorBrush x:Key="DowTealSoftBrush" Color="#2400A8A8" />
+                    <SolidColorBrush x:Key="DowGoldBrush" Color="#F4BA3B" />
+                    <SolidColorBrush x:Key="DowGoldSoftBrush" Color="#28D99400" />
+                    <SolidColorBrush x:Key="DowSlateBrush" Color="#A3B0BA" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Banner Hero Dow Blue sólido (#135193, sem gradiente) -->
+            <SolidColorBrush x:Key="DowHeroGradientBrush" Color="#135193" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

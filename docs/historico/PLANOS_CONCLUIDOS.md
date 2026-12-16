@@ -174,3 +174,12 @@ Estabelecer toda a fundação estrutural, documental, multiplataforma e de CI/CD
 ### Entregas Concluídas
 - Criado `TeamSyncService` com arquivos JSONL imutáveis em `consultas\`, consolidação frequente em `consolidado\` e mesclagem *Last-Write-Wins* no SQLite (`MesclarCacheMaisRecenteAsync` + `sync_arquivos_importados`).
 - Adicionado assistente de 1ª abertura, `FolderPicker`, card de gerenciamento em Configurações, `scripts/criar-estrutura-sharepoint.ps1`, `docs/08_SINCRONIZACAO_SHAREPOINT.md` e testes em `TeamSyncServiceTests.cs`.
+
+---
+
+## Fase 8.1 — Hardening Pragmático de Segurança Corporativa (Concluída em 2026-12-13)
+
+**Responsável:** [Felipe S] — 2026-12-13
+
+### Entregas Concluídas
+- Atualizado `SQLitePCLRaw.bundle_e_sqlite3` para `2.1.14` (`0 CVEs`), neutralizada *Formula Injection* na exportação CSV/Excel, restritos domínios do `WebView2`, validado CNPJ em `.jsonl` e adicionado `permissions: contents: read` no CI.

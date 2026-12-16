@@ -76,7 +76,7 @@ jobs:
             --packId Simnac `
             --packTitle "Simnac" `
             --packAuthors "Felipe S" `
-            --packVersion 1.0.0 `
+            --packVersion 1.0.9 `
             --packDir publish/Simnac-win-x64 `
             --mainExe Simnac.App.exe `
             --icon src/Simnac.App/Assets/simnac.ico `

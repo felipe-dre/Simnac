@@ -13,24 +13,31 @@
 
 ---
 
-## Plano Ativo — Fase 8.1: Hardening Pragmático de Segurança Corporativa
+## Plano Ativo — Fase 9: Identidade Visual Dow + Transparência Windows 11 e Consolidação Completa da v1.0.7
 
-**Autor:** [Felipe S] — 2026-12-13
+**Autor:** [Felipe S] — 2026-12-16
 
 ### Escopo
-1. Atualizar `SQLitePCLRaw.bundle_e_sqlite3` para `2.1.14` em `src/Simnac.Core/Simnac.Core.csproj` eliminando a vulnerabilidade `GHSA-2m69-gcr7-jv3q` apontada em `dotnet list package --vulnerable`.
-2. Neutralizar *Formula Injection* (`=`, `+`, `-`, `@`) na exportação CSV/Excel em `src/Simnac.Core/Services/ExportadorResultadosService.cs` + teste unitário.
-3. Restringir navegação no `WebView2` (`NavigationStarting`) em `src/Simnac.App/Services/ReceitaWebViewService.cs` aos domínios `*.receita.fazenda.gov.br` e `*.hcaptcha.com` e validar `selectors.json` antes de injetar.
-4. Validar e normalizar `CnpjCompleto` ao importar arquivos `.jsonl` da pasta compartilhada em `src/Simnac.Core/Services/TeamSyncService.cs`.
-5. Adicionar `permissions: contents: read` no workflow `.github/workflows/build-windows.yml`.
+1. **Identidade Visual Dow + Transparência Nativa Windows 11 (`Simnac.App` e `Simnac.Instalador`):**
+   - Aplicar paleta oficial *Dow Visual Identity Basics* em `src/Simnac.App/App.xaml` (`ThemeDictionaries` Claro e Escuro):
+     - **Dow Red** (`#E80033` / hover `#C9002C` / pressed `#A80025`) como cor de destaque primária nos botões de ação, indicadores ativos e barras de progresso.
+     - **Dow Slate Gray** (`#5B6770` claro / `#A3B0BA` escuro) e **Dow Blue** (`#135193` claro / `#4A90D9` escuro) como neutros/secundários.
+   - Ativar transparência translúcida estilo apps modernos do Windows 11 usando **`DesktopAcrylicBackdrop`** em `MainWindow.xaml` com cartões translúcidos (`CardBackgroundFillColorDefaultBrush` / `LayerFillColorAltBrush` com alfa suave) preservando contraste total nos temas Claro e Escuro.
+   - Aplicar a mesma paleta Dow (Dow Red `#E80033`, Dow Slate `#5B6770`, Dow Blue `#135193`, superfícies limpas e faixa de acento) + suporte a transparência DWM Windows 11 no assistente nativo `src/Simnac.Instalador/AssistenteInstalacao.cs`.
+2. **Consolidação dos itens pendentes da v1.0.6 (`Simnac.Core` + `Simnac.App`):**
+   - Fila local resiliente de publicação pendente por equipe (`sync_publicacao_pendente` em `SqliteCacheRepository.cs` + retry automático em `AppServices.SincronizarEquipeSeConfiguradoAsync` e `ReceitaWebViewService.cs`) para não perder publicações quando o OneDrive/rede estiver temporariamente indisponível.
+   - Integrar `EstadoBaseSelecionada.Avaliar(...)` em `DashboardViewModel.cs` e `TriagemViewModel.cs` para exibir corretamente a competência `Simples_MM_AAAA.zip`, origem compartilhada e contagem de registros.
+   - Adicionar atalho de validade de **180 dias** (`180d`) em `ConfiguracoesPage.xaml` / `ConfiguracoesViewModel.cs` e exibir versão dinâmica no rodapé de `MainWindow.xaml`.
+3. **Empacotamento Final (`v1.0.7`):**
+   - Atualizar versão para `1.0.7` em `Simnac.App.csproj`, `Simnac.Instalador.csproj` e `scripts/build-installer-velopack.ps1`, rodar todos os testes e gerar `publish\releases\Instalar-Simnac.exe`.
 
 ### Critérios de Aceite
-- `dotnet list Simnac.sln package --vulnerable --include-transitive` com **0 vulnerabilidades**.
-- `dotnet test` (100% aprovado) e `dotnet build Simnac.App` com 0 erros e 0 avisos.
+- `dotnet test` passando 100% (incluindo teste de fila pendente de publicação).
+- `Simnac.App` (`x64`), `Simnac.Instalador` e `publish\releases\Instalar-Simnac.exe` (`v1.0.7`) compilados com 0 erros.
 
 ---
 
-## Próximo Ciclo — Validação em Equipe no SharePoint Corporativo
+## Próximo Ciclo — Validação Visual e Distribuição v1.0.7 para o Time Contábil
 
 **Responsável previsto:** [Felipe S] / [Felipe Santos]
 

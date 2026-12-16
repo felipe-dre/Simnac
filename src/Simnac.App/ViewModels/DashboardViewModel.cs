@@ -87,26 +87,37 @@ public partial class DashboardViewModel : ObservableObject
                 r.StatusIbsCbs == StatusRegimeIbsCbs.RegimeRegular);
 
             RegistroBaseReceitaLocal? baseLocal = await AppServices.BaseReceitaUpdater.ObterBaseLocalAsync();
-            if (baseLocal is not null && File.Exists(baseLocal.CaminhoArquivo))
+            string? caminhoBase = !string.IsNullOrWhiteSpace(AppServices.Settings.Atual.CaminhoBaseSimples)
+                ? AppServices.Settings.Atual.CaminhoBaseSimples
+                : baseLocal?.CaminhoArquivo;
+
+            EstadoBaseSelecionada estadoBase = EstadoBaseSelecionada.Avaliar(
+                caminhoBase,
+                baseLocal,
+                AppServices.Settings.Atual.PastaCompartilhadaEquipe);
+
+            if (estadoBase.Disponivel && !string.IsNullOrWhiteSpace(estadoBase.CaminhoArquivo))
             {
                 string mesAtual = DateTime.Now.ToString("yyyy-MM");
-                bool mesVirou = string.CompareOrdinal(baseLocal.Competencia, mesAtual) < 0;
-                double tamanhoMb = baseLocal.TamanhoBytes / (1024.0 * 1024.0);
+                bool mesVirou = !string.IsNullOrWhiteSpace(estadoBase.Competencia)
+                    && ArquivoBaseMensal.CompararCompetencias(estadoBase.Competencia, mesAtual) < 0;
+                double tamanhoMb = (estadoBase.TamanhoBytes ?? 0) / (1024.0 * 1024.0);
+                string origemBase = estadoBase.EhBaseCompartilhada ? "Pasta da equipe" : "Local";
 
                 StatusBaseMensal = mesVirou
-                    ? $"Base Mensal da Receita: {baseLocal.Competencia} ({tamanhoMb:F0} MB) — verifique se há nova base do mês em Configurações"
-                    : $"Base Mensal da Receita: {baseLocal.Competencia} ({tamanhoMb:F0} MB) — atualizada em {baseLocal.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy}";
+                    ? $"Base Mensal ({origemBase}): {estadoBase.CompetenciaExibicao} ({estadoBase.NomeArquivo} • {tamanhoMb:F0} MB) — verifique se há nova base do mês em Configurações"
+                    : $"Base Mensal ({origemBase}): {estadoBase.CompetenciaExibicao} ({estadoBase.NomeArquivo} • {tamanhoMb:F0} MB)";
 
-                if (baseLocal.TotalRegistros is > 0)
+                if (estadoBase.TotalRegistros is > 0)
                 {
-                    TotalEmpresasBaseMensal = baseLocal.TotalRegistros.Value.ToString("N0");
-                    DetalheBaseMensal = $"Competência {baseLocal.Competencia} ({tamanhoMb:F0} MB)";
+                    TotalEmpresasBaseMensal = estadoBase.TotalRegistros.Value.ToString("N0");
+                    DetalheBaseMensal = $"{estadoBase.CompetenciaExibicao} • {origemBase} ({tamanhoMb:F0} MB)";
                 }
                 else
                 {
                     TotalEmpresasBaseMensal = "Calculando...";
-                    DetalheBaseMensal = $"Lendo total da competência {baseLocal.Competencia}...";
-                    _ = CalcularESalvarTotalBaseMensalAsync(baseLocal);
+                    DetalheBaseMensal = $"Contando registros de {estadoBase.NomeArquivo}...";
+                    _ = CalcularESalvarTotalBaseMensalAsync(estadoBase, baseLocal);
                 }
             }
             else
@@ -177,17 +188,27 @@ public partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private void AbrirConfiguracoes() => AppServices.NavegarParaCallback?.Invoke("configuracoes");
 
-    private async Task CalcularESalvarTotalBaseMensalAsync(RegistroBaseReceitaLocal baseLocal)
+    private async Task CalcularESalvarTotalBaseMensalAsync(EstadoBaseSelecionada estadoBase, RegistroBaseReceitaLocal? baseLocal)
     {
+        if (string.IsNullOrWhiteSpace(estadoBase.CaminhoArquivo))
+        {
+            return;
+        }
+
         try
         {
-            long total = await Task.Run(() => AppServices.TriagemOffline.ContarRegistrosBaseAsync(baseLocal.CaminhoArquivo));
+            long total = await Task.Run(() => AppServices.TriagemOffline.ContarRegistrosBaseAsync(estadoBase.CaminhoArquivo));
             if (total > 0)
             {
-                await AppServices.CacheRepository.AtualizarTotalRegistrosBaseReceitaAsync(baseLocal.Id, total);
-                double tamanhoMb = baseLocal.TamanhoBytes / (1024.0 * 1024.0);
+                if (estadoBase.MetadadoCorresponde && baseLocal is not null)
+                {
+                    await AppServices.CacheRepository.AtualizarTotalRegistrosBaseReceitaAsync(baseLocal.Id, total);
+                }
+
+                double tamanhoMb = (estadoBase.TamanhoBytes ?? 0) / (1024.0 * 1024.0);
+                string origemBase = estadoBase.EhBaseCompartilhada ? "Pasta da equipe" : "Local";
                 TotalEmpresasBaseMensal = total.ToString("N0");
-                DetalheBaseMensal = $"Competência {baseLocal.Competencia} ({tamanhoMb:F0} MB)";
+                DetalheBaseMensal = $"{estadoBase.CompetenciaExibicao} • {origemBase} ({tamanhoMb:F0} MB)";
             }
         }
         catch (Exception ex)

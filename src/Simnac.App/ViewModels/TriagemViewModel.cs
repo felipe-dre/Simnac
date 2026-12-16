@@ -85,32 +85,31 @@ public partial class TriagemViewModel : ObservableObject
         try
         {
             RegistroBaseReceitaLocal? local = await AppServices.BaseReceitaUpdater.ObterBaseLocalAsync();
-            if (local is not null && File.Exists(local.CaminhoArquivo))
+            string? caminhoAtual = !string.IsNullOrWhiteSpace(CaminhoBaseSimples) ? CaminhoBaseSimples : local?.CaminhoArquivo;
+
+            EstadoBaseSelecionada estado = EstadoBaseSelecionada.Avaliar(
+                caminhoAtual,
+                local,
+                AppServices.Settings.Atual.PastaCompartilhadaEquipe);
+
+            if (estado.Disponivel && !string.IsNullOrWhiteSpace(estado.CaminhoArquivo))
             {
+                CaminhoBaseSimples = estado.CaminhoArquivo;
                 string mesAtual = DateTime.Now.ToString("yyyy-MM");
-                bool mesAnterior = string.CompareOrdinal(local.Competencia, mesAtual) < 0;
+                bool mesAnterior = !string.IsNullOrWhiteSpace(estado.Competencia)
+                    && ArquivoBaseMensal.CompararCompetencias(estado.Competencia, mesAtual) < 0;
+                string origem = estado.EhBaseCompartilhada ? "Pasta da equipe" : "Local";
 
-                TituloBaseMensal = $"Base Mensal da Receita instalada: {local.Competencia}";
+                TituloBaseMensal = $"Base Mensal instalada ({origem}): {estado.CompetenciaExibicao}";
                 ResumoBaseLocal = mesAnterior
-                    ? $"Atualizada em {local.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy}. Como o mês já virou, recomendamos clicar em 'Atualizar Base do Mês' para verificar se a Receita publicou uma versão mais recente."
-                    : $"Pronta para uso (baixada em {local.BaixadoEmUtc.ToLocalTime():dd/MM/yyyy}). Empresas Não Optantes e MEI serão identificadas automaticamente.";
+                    ? $"Arquivo {estado.NomeArquivo}. Como o mês já virou, recomendamos clicar em 'Atualizar Base do Mês' para verificar se há versão mais recente."
+                    : $"Arquivo {estado.NomeArquivo} pronto para uso. Empresas Não Optantes e MEI serão identificadas automaticamente.";
                 BaseMensalPrecisaAtencao = mesAnterior;
-
-                if (string.IsNullOrWhiteSpace(CaminhoBaseSimples))
-                {
-                    CaminhoBaseSimples = local.CaminhoArquivo;
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(CaminhoBaseSimples) && File.Exists(CaminhoBaseSimples))
-            {
-                TituloBaseMensal = $"Base Mensal selecionada: {Path.GetFileName(CaminhoBaseSimples)}";
-                ResumoBaseLocal = "Arquivo manual pronto para uso na análise da planilha.";
-                BaseMensalPrecisaAtencao = false;
             }
             else
             {
                 TituloBaseMensal = "Base Mensal da Receita ainda não baixada";
-                ResumoBaseLocal = "Clique em 'Atualizar Base do Mês' para baixar o arquivo oficial da Receita (Simples.zip) e evitar consultas desnecessárias.";
+                ResumoBaseLocal = "Clique em 'Atualizar Base do Mês' para baixar o arquivo oficial da Receita (Simples_MM_AAAA.zip) e evitar consultas desnecessárias.";
                 BaseMensalPrecisaAtencao = true;
             }
         }

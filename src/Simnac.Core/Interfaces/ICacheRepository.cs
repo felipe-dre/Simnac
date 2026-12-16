@@ -33,6 +33,12 @@ public interface ICacheRepository
 
     Task RegistrarArquivoSyncImportadoAsync(string nomeArquivo, long tamanhoBytes, CancellationToken cancellationToken = default);
 
+    Task EnfileirarPublicacaoPendenteAsync(string pastaEquipe, IEnumerable<RegistroCacheEmpresa> registros, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<RegistroCacheEmpresa>> ListarPublicacoesPendentesAsync(string pastaEquipe, CancellationToken cancellationToken = default);
+
+    Task RemoverPublicacoesPendentesAsync(string pastaEquipe, IEnumerable<string> cnpjsCompletos, CancellationToken cancellationToken = default);
+
     Task<long> CriarLoteComItensAsync(
         LoteProcessamento lote,
         IEnumerable<ItemFilaConsulta> itens,

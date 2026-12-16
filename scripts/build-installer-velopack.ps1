@@ -3,7 +3,7 @@
 # Uso no Windows: powershell -ExecutionPolicy Bypass -File .\scripts\build-installer-velopack.ps1 -Version 1.0.0
 
 param(
-    [string]$Version = "1.0.6",
+    [string]$Version = "1.0.9",
     [string]$PublishDir = ".\publish\Simnac-win-x64",
     [string]$OutputDir = ".\publish\releases",
     [string]$SignParams = "",

@@ -1,23 +1,29 @@
 # Status Atual — Simnac
 
-**Última atualização:** 2026-12-13 — [Felipe S]  
+**Última atualização:** 2026-12-16 — [Felipe S]  
 **Regra:** Manter este arquivo abaixo de 200 linhas. Ao concluir cada fase ou atingir o limite, mover registros antigos para `docs/historico/CHANGELOG_ARQUIVO.md`.
 
 ---
 
 ## Fase Atual
 
-**Fase 8 (Sincronização Compartilhada de Equipe via SharePoint / OneDrive) concluída** → Pronto para uso em equipe no Windows Corporativo.
+**Fase 9 (`v1.0.9` — Identidade Visual Dow Completa + Transparência Windows 11 + Assistente de Instalação Refinado + Consolidação da v1.0.6) concluída** → `Instalar-Simnac.exe` (`v1.0.9`) publicado e sincronizado com o GitHub.
 
 ---
 
 ## Em Andamento
 
-- Validação operacional com o time contábil no SharePoint Corporativo (`docs/08_SINCRONIZACAO_SHAREPOINT.md`).
+- Validação final em ambiente corporativo (`OneDrive - The Dow Chemical Company`).
 
 ---
 
 ## Concluído (Recente)
+
+- [x] **[Felipe S] (2026-12-16) — Fase 9 (`v1.0.7` → `v1.0.9` — Identidade Visual Dow, Transparência Windows 11, Refinamento do Instalador e Consolidação da v1.0.6):**
+  - **Identidade Visual Dow + Transparência (`App.xaml`, `MainWindow.xaml`, `DashboardPage.xaml`, `TriagemPage.xaml`, `AjudaPage.xaml`):** aplicada paleta oficial *Dow Visual Identity Basics* (**Dow Red `#E80033`**, **Dow Blue `#135193`**, **Dow Teal `#008F8C`**, **Dow Gold `#C88200`**, **Dow Slate `#5B6770`**), banner superior sólido em **Dow Blue `#135193`**, transparência acrílica Windows 11 (`DesktopAcrylicBackdrop`) com menu lateral mais translúcido, cabeçalho lateral limpo (`Simnac / Simples Nacional`) e barra fixa de rodapé (`Desenvolvido por DM&T` à esquerda e `Simnac v1.0.9` à direita).
+  - **Assistente de Instalação (`AssistenteInstalacao.cs`):** removidas bordas pretas, textos cortados, setas dos botões e frase de percentual; conteúdo centralizado vertical e horizontalmente com espaçamentos padronizados; assinatura corrigida para `Desenvolvido por DM&T` (`UseMnemonic = false`); detecção automática ampliada (profundidade 4) para os 3 caminhos corporativos `OneDrive - The Dow Chemical Company`.
+  - **Consolidação dos itens da v1.0.6:** adicionada fila local resiliente de publicação pendente por equipe (`sync_publicacao_pendente` em `SqliteCacheRepository.cs` + reenvio automático em `AppServices.cs` / `ReceitaWebViewService.cs`), integrado `EstadoBaseSelecionada` em `DashboardViewModel.cs` e `TriagemViewModel.cs` (suporte pleno a `Simples_MM_AAAA.zip` e base compartilhada) e consolidado preset `180d` em Configurações.
+  - **Empacotamento `v1.0.9`:** gerados `publish\releases\Instalar-Simnac.exe` e `Simnac-win-Setup.exe` (`v1.0.9`) com **33/33 testes unitários aprovados**.
 
 - [x] **[Felipe S] (2026-12-13) — Fase 8.1 (Hardening Pragmático de Segurança Corporativa):**
   - Atualizado `SQLitePCLRaw.bundle_e_sqlite3` para `2.1.14` em `Simnac.Core.csproj`, zerando vulnerabilidades conhecidas (`GHSA-2m69-gcr7-jv3q` resolvida; `0 CVEs` nos 3 projetos).

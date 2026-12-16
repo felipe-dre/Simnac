@@ -317,19 +317,38 @@ public sealed class ReceitaWebViewService
     private static async Task PublicarEConsolidarEquipeAsync(List<RegistroCacheEmpresa> registros)
     {
         string pastaEquipe = AppServices.Settings.Atual.PastaCompartilhadaEquipe;
-        if (string.IsNullOrWhiteSpace(pastaEquipe) || !Directory.Exists(pastaEquipe) || registros.Count == 0)
+        if (string.IsNullOrWhiteSpace(pastaEquipe) || registros.Count == 0)
         {
             return;
         }
 
         try
         {
-            await AppServices.TeamSync.PublicarConsultasAsync(pastaEquipe, registros);
-            await AppServices.SincronizarEquipeSeConfiguradoAsync(forcarConsolidacao: false);
+            if (Directory.Exists(pastaEquipe))
+            {
+                var pub = await AppServices.TeamSync.PublicarConsultasAsync(pastaEquipe, registros);
+                if (pub.Publicado)
+                {
+                    await AppServices.SincronizarEquipeSeConfiguradoAsync(forcarConsolidacao: false);
+                    return;
+                }
+            }
+
+            // Pasta offline ou bloqueada no momento: guarda na fila local SQLite para reenvio automático na próxima sincronização.
+            await AppServices.CacheRepository.EnfileirarPublicacaoPendenteAsync(pastaEquipe, registros);
+            AppServices.Logger.Info($"{registros.Count} consulta(s) salva(s) na fila local pendente de publicação para a equipe.");
         }
         catch (Exception ex)
         {
-            AppServices.Logger.Erro("Não foi possível publicar consultas na pasta compartilhada da equipe.", ex);
+            AppServices.Logger.Erro("Falha ao publicar na pasta da equipe; enfileirando localmente para reenvio posterior.", ex);
+            try
+            {
+                await AppServices.CacheRepository.EnfileirarPublicacaoPendenteAsync(pastaEquipe, registros);
+            }
+            catch
+            {
+                // Ignora falha secundária de persistência.
+            }
         }
     }
 

@@ -9,74 +9,89 @@
         HorizontalScrollBarVisibility="Disabled"
         HorizontalContentAlignment="Stretch"
         VerticalScrollBarVisibility="Auto">
-        <Grid Padding="32,28,32,32" HorizontalAlignment="Stretch">
+        <Grid Padding="28,20,28,32" HorizontalAlignment="Stretch">
             <StackPanel Spacing="18" MaxWidth="960" HorizontalAlignment="Stretch">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Ajuda — Como Usar o Simnac" Style="{StaticResource TitleTextBlockStyle}" />
-                    <TextBlock
-                        Text="Guia rápido e direto para a rotina fiscal e contábil. Não é necessário nenhum conhecimento técnico para operar o sistema."
-                        Style="{StaticResource BodyTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
+                <Border Background="{StaticResource DowHeroGradientBrush}" CornerRadius="12" Padding="24,18">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="GUIA RÁPIDO · DM&amp;T" FontSize="11" FontWeight="Bold" Foreground="#FF8DA3" />
+                        <TextBlock Text="Ajuda — Como Usar o Simnac" FontSize="24" FontWeight="Bold" Foreground="White" />
+                        <TextBlock
+                            Text="Guia rápido e direto para a rotina fiscal e contábil. Não é necessário nenhum conhecimento técnico para operar o sistema."
+                            FontSize="13"
+                            Foreground="#DCE6F2"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
 
                 <!-- Fluxo em 4 Passos -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                    <StackPanel Spacing="14">
-                        <TextBlock Text="Passo a passo para consultar uma planilha de CNPJs" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+                    <Grid ColumnDefinitions="4,*">
+                        <Border Background="{ThemeResource DowBlueBrush}" CornerRadius="10,0,0,10" />
+                        <StackPanel Grid.Column="1" Padding="20" Spacing="14">
+                            <TextBlock Text="Passo a passo para consultar uma planilha de CNPJs" Style="{StaticResource SubtitleTextBlockStyle}" />
 
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="1. Atualize a Base Mensal da Receita (1 vez por mês)" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Sempre que virar o mês, abra Configurações → Geral e Base Mensal e clique em 'Verificar e Baixar Base'. O Simnac encontra e baixa automaticamente o arquivo oficial mais recente da Receita Federal (Simples.zip). Se já estiver atualizado, ele avisa e não baixa de novo." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="1. Atualize a Base Mensal da Receita (1 vez por mês)" FontWeight="SemiBold" Foreground="{ThemeResource DowBlueBrush}" />
+                                <TextBlock Text="Sempre que virar o mês, abra Configurações → Geral e Base Mensal e clique em 'Verificar e Baixar Base'. O Simnac encontra e baixa automaticamente o arquivo oficial mais recente da Receita Federal (Simples.zip). Se já estiver atualizado, ele avisa e não baixa de novo." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
 
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="2. Analise sua planilha (menu '1. Analisar Planilha')" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Clique em 'Escolher Planilha' (Excel .xlsx ou CSV contendo a coluna CNPJ) e depois em 'Analisar Planilha'. Em poucos segundos, o sistema mostra exatamente quantos CNPJs foram importados, quantos já foram identificados como Não Optantes ou MEI pela base mensal da Receita e quantos realmente precisam ir ao portal." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="2. Analise sua planilha (menu '1. Analisar Planilha')" FontWeight="SemiBold" Foreground="{ThemeResource DowRedBrush}" />
+                                <TextBlock Text="Clique em 'Escolher Planilha' (Excel .xlsx ou CSV contendo a coluna CNPJ) e depois em 'Analisar Planilha'. Em poucos segundos, o sistema mostra exatamente quantos CNPJs foram importados, quantos já foram identificados como Não Optantes ou MEI pela base mensal da Receita e quantos realmente precisam ir ao portal." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
 
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="3. Inicie as consultas na Receita (menu '2. Consultar na Receita')" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Clique em 'Iniciar Consultas'. O Simnac preenche o CNPJ, clica em Consultar e expande automaticamente o botão '+ Mais informações' para capturar Situação Atual, Regime Regular de IBS/CBS, Períodos Anteriores e Eventos Futuros." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="3. Inicie as consultas na Receita (menu '2. Consultar na Receita')" FontWeight="SemiBold" Foreground="{ThemeResource DowTealBrush}" />
+                                <TextBlock Text="Clique em 'Iniciar Consultas'. O Simnac preenche o CNPJ, clica em Consultar e expande automaticamente o botão '+ Mais informações' para capturar Situação Atual, Regime Regular de IBS/CBS, Períodos Anteriores e Eventos Futuros." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
 
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="4. Exporte sua planilha pronta a qualquer momento" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Ao terminar — ou mesmo se precisar pausar no meio — clique em 'Exportar Excel' ou 'Exportar CSV'. Todos os CNPJs já consultados no portal e todos os já identificados pela base mensal saem consolidados na mesma planilha, com os zeros à esquerda do CNPJ preservados." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="4. Exporte sua planilha pronta a qualquer momento" FontWeight="SemiBold" Foreground="{ThemeResource DowGoldBrush}" />
+                                <TextBlock Text="Ao terminar — ou mesmo se precisar pausar no meio — clique em 'Exportar Excel' ou 'Exportar CSV'. Todos os CNPJs já consultados no portal e todos os já identificados pela base mensal saem consolidados na mesma planilha, com os zeros à esquerda do CNPJ preservados." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Como funciona a Base Mensal -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Por que o Simnac usa a Base Mensal (Simples.zip)?" Style="{StaticResource SubtitleTextBlockStyle}" />
-                        <TextBlock Text="Todo mês, a Receita Federal disponibiliza gratuitamente a lista pública de empresas do Simples Nacional e MEI. Quando você sobe uma planilha com milhares de fornecedores ou clientes, o Simnac cruza tudo localmente em segundos:" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <StackPanel Spacing="6" Margin="8,4,0,0">
-                            <TextBlock Text="• Empresas de Lucro Real, Lucro Presumido (Não Optantes) ou MEI já são identificadas na hora — não precisam ocupar a fila do portal." TextWrapping="Wrap" />
-                            <TextBlock Text="• Empresas já consultadas dentro do prazo de validade (ex.: últimos 30 dias) também são reaproveitadas automaticamente." TextWrapping="Wrap" />
-                            <TextBlock Text="• Apenas empresas Optantes pelo Simples Nacional (e empresas recém-abertas) seguem para o portal para verificar a opção pelo Regime Regular de IBS e CBS e o histórico de '+ Mais informações'." TextWrapping="Wrap" />
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+                    <Grid ColumnDefinitions="4,*">
+                        <Border Background="{ThemeResource DowTealBrush}" CornerRadius="10,0,0,10" />
+                        <StackPanel Grid.Column="1" Padding="20" Spacing="10">
+                            <TextBlock Text="Por que o Simnac usa a Base Mensal (Simples.zip)?" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock Text="Todo mês, a Receita Federal disponibiliza gratuitamente a lista pública de empresas do Simples Nacional e MEI. Quando você sobe uma planilha com milhares de fornecedores ou clientes, o Simnac cruza tudo localmente em segundos:" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Spacing="6" Margin="8,4,0,0">
+                                <TextBlock Text="• Empresas de Lucro Real, Lucro Presumido (Não Optantes) ou MEI já são identificadas na hora — não precisam ocupar a fila do portal." TextWrapping="Wrap" />
+                                <TextBlock Text="• Empresas já consultadas dentro do prazo de validade (ex.: últimos 30 dias) também são reaproveitadas automaticamente." TextWrapping="Wrap" />
+                                <TextBlock Text="• Apenas empresas Optantes pelo Simples Nacional (e empresas recém-abertas) seguem para o portal para verificar a opção pelo Regime Regular de IBS e CBS e o histórico de '+ Mais informações'." TextWrapping="Wrap" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Verificação de segurança (Captcha) -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="O que fazer se aparecer uma verificação de segurança (Captcha)?" Style="{StaticResource SubtitleTextBlockStyle}" />
-                        <TextBlock Text="Eventualmente o portal da Receita Federal pede para confirmar que há uma pessoa operando a consulta. Quando isso acontecer, o Simnac pausa a fila automaticamente e mostra um aviso amarelo no topo da tela. Basta responder à verificação diretamente no quadro da Receita — assim que o resultado carregar, o Simnac retoma a fila sozinho." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+                    <Grid ColumnDefinitions="4,*">
+                        <Border Background="{ThemeResource DowGoldBrush}" CornerRadius="10,0,0,10" />
+                        <StackPanel Grid.Column="1" Padding="20" Spacing="8">
+                            <TextBlock Text="O que fazer se aparecer uma verificação de segurança (Captcha)?" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock Text="Eventualmente o portal da Receita Federal pede para confirmar que há uma pessoa operando a consulta. Quando isso acontecer, o Simnac pausa a fila automaticamente e mostra um aviso amarelo no topo da tela. Basta responder à verificação diretamente no quadro da Receita — assim que o resultado carregar, o Simnac retoma a fila sozinho." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Personalizar Planilha e Exportar Base -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Personalização de colunas e exportação da base completa" Style="{StaticResource SubtitleTextBlockStyle}" />
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="• Escolher colunas da planilha: vá em Configurações → aba 'Personalizar Planilha', marque apenas as informações desejadas (como IBS, CBS, Períodos Anteriores e Eventos Futuros) e clique em 'Salvar Configurações'." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="• Filtrar e exportar empresas já consultadas: no menu 'Empresas Consultadas', pesquise por CNPJ ou Razão Social, filtre pelo regime tributário (ex.: somente Simples + IBS/CBS Regular) e clique em 'Exportar Filtradas (Excel)' ou 'Exportar Base Completa (Excel)'." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="10">
+                    <Grid ColumnDefinitions="4,*">
+                        <Border Background="{ThemeResource DowRedBrush}" CornerRadius="10,0,0,10" />
+                        <StackPanel Grid.Column="1" Padding="20" Spacing="10">
+                            <TextBlock Text="Personalização de colunas e exportação da base completa" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="• Escolher colunas da planilha: vá em Configurações → aba 'Personalizar Planilha', marque apenas as informações desejadas (como IBS, CBS, Períodos Anteriores e Eventos Futuros) e clique em 'Salvar Configurações'." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="• Filtrar e exportar empresas já consultadas: no menu 'Empresas Consultadas', pesquise por CNPJ ou Razão Social, filtre pelo regime tributário (ex.: somente Simples + IBS/CBS Regular) e clique em 'Exportar Filtradas (Excel)' ou 'Exportar Base Completa (Excel)'." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <StackPanel Orientation="Horizontal" Spacing="10">

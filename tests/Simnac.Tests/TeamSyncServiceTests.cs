@@ -145,6 +145,27 @@ public sealed class TeamSyncServiceTests : IDisposable
         Assert.Equal(3, await repoB.ContarTotalCacheAsync());
     }
 
+    [Fact]
+    public async Task FilaPublicacaoPendente_DevePersistirListarERemoverAposEnvio()
+    {
+        var repo = new SqliteCacheRepository(Path.Combine(_tempDir, "fila_pendente.db"));
+        await repo.InicializarAsync();
+
+        string pastaEquipe = @"C:\SharePoint\Simnac";
+        var reg = new RegistroCacheEmpresa(
+            "00112233000144", "00112233", "EMPRESA OFFLINE LTDA",
+            StatusSimplesNacional.OptanteSimples, StatusRegimeIbsCbs.RegimeRegular,
+            OrigemResultado.PortalReceitaWebView, DateTimeOffset.UtcNow);
+
+        await repo.EnfileirarPublicacaoPendenteAsync(pastaEquipe, new[] { reg });
+        var pendentes = await repo.ListarPublicacoesPendentesAsync(pastaEquipe);
+        Assert.Single(pendentes);
+        Assert.Equal("00112233000144", pendentes[0].CnpjCompleto);
+
+        await repo.RemoverPublicacoesPendentesAsync(pastaEquipe, new[] { "00112233000144" });
+        Assert.Empty(await repo.ListarPublicacoesPendentesAsync(pastaEquipe));
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

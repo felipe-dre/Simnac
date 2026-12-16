@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Simnac.Core.Interfaces;
 using Simnac.Core.Models;
@@ -104,6 +105,14 @@ CREATE TABLE IF NOT EXISTS sync_arquivos_importados (
     nome_arquivo TEXT PRIMARY KEY,
     tamanho_bytes INTEGER NOT NULL,
     importado_em_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sync_publicacao_pendente (
+    pasta_equipe TEXT NOT NULL,
+    cnpj_completo TEXT NOT NULL,
+    registro_json TEXT NOT NULL,
+    criado_em_utc TEXT NOT NULL,
+    PRIMARY KEY (pasta_equipe, cnpj_completo)
 );";
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -342,6 +351,124 @@ ON CONFLICT(nome_arquivo) DO UPDATE SET
         cmd.Parameters.AddWithValue("$tamanho", tamanhoBytes);
         cmd.Parameters.AddWithValue("$data", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task EnfileirarPublicacaoPendenteAsync(
+        string pastaEquipe,
+        IEnumerable<RegistroCacheEmpresa> registros,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(pastaEquipe))
+        {
+            return;
+        }
+
+        string chavePasta = pastaEquipe.Trim();
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+
+        await using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = @"
+INSERT INTO sync_publicacao_pendente (pasta_equipe, cnpj_completo, registro_json, criado_em_utc)
+VALUES ($pasta, $cnpj, $json, $data)
+ON CONFLICT(pasta_equipe, cnpj_completo) DO UPDATE SET
+    registro_json = excluded.registro_json,
+    criado_em_utc = excluded.criado_em_utc;";
+
+        SqliteParameter pPasta = cmd.Parameters.Add("$pasta", SqliteType.Text);
+        SqliteParameter pCnpj = cmd.Parameters.Add("$cnpj", SqliteType.Text);
+        SqliteParameter pJson = cmd.Parameters.Add("$json", SqliteType.Text);
+        SqliteParameter pData = cmd.Parameters.Add("$data", SqliteType.Text);
+        string agora = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+
+        foreach (RegistroCacheEmpresa reg in registros)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            pPasta.Value = chavePasta;
+            pCnpj.Value = reg.CnpjCompleto;
+            pJson.Value = JsonSerializer.Serialize(reg);
+            pData.Value = agora;
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RegistroCacheEmpresa>> ListarPublicacoesPendentesAsync(
+        string pastaEquipe,
+        CancellationToken cancellationToken = default)
+    {
+        var lista = new List<RegistroCacheEmpresa>();
+        if (string.IsNullOrWhiteSpace(pastaEquipe))
+        {
+            return lista;
+        }
+
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+SELECT registro_json
+FROM sync_publicacao_pendente
+WHERE pasta_equipe = $pasta
+ORDER BY criado_em_utc ASC;";
+        cmd.Parameters.AddWithValue("$pasta", pastaEquipe.Trim());
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            try
+            {
+                RegistroCacheEmpresa? reg = JsonSerializer.Deserialize<RegistroCacheEmpresa>(reader.GetString(0));
+                if (reg is not null)
+                {
+                    lista.Add(reg);
+                }
+            }
+            catch
+            {
+                // Ignora registro corrompido na fila local.
+            }
+        }
+
+        return lista;
+    }
+
+    public async Task RemoverPublicacoesPendentesAsync(
+        string pastaEquipe,
+        IEnumerable<string> cnpjsCompletos,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(pastaEquipe))
+        {
+            return;
+        }
+
+        List<string> lista = cnpjsCompletos.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.Ordinal).ToList();
+        if (lista.Count == 0)
+        {
+            return;
+        }
+
+        await using var connection = await AbrirConexaoAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = "DELETE FROM sync_publicacao_pendente WHERE pasta_equipe = $pasta AND cnpj_completo = $cnpj;";
+
+        SqliteParameter pPasta = cmd.Parameters.Add("$pasta", SqliteType.Text);
+        SqliteParameter pCnpj = cmd.Parameters.Add("$cnpj", SqliteType.Text);
+        string chavePasta = pastaEquipe.Trim();
+
+        foreach (string cnpj in lista)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            pPasta.Value = chavePasta;
+            pCnpj.Value = cnpj;
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<long> CriarLoteComItensAsync(
