@@ -6,6 +6,7 @@ permissions:
 on:
   push:
     branches: [ main, develop ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, develop ]
   workflow_dispatch:
@@ -23,6 +24,19 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+
+      - name: Resolver versão da build
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $v = $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } else {
+            [xml]$csproj = Get-Content src/Simnac.App/Simnac.App.csproj
+            $v = $csproj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          }
+          Write-Host "Versão detectada: $v"
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Restaurar dependências da solução
         run: dotnet restore Simnac.sln
@@ -58,6 +72,7 @@ jobs:
           --self-contained true
           -p:WindowsPackageType=None
           -p:WindowsAppSDKSelfContained=true
+          -p:Version=${{ steps.ver.outputs.version }}
           -o publish/Simnac-win-x64
 
       - name: Anexar artefato portátil do Windows
@@ -67,25 +82,71 @@ jobs:
           path: publish/Simnac-win-x64
           retention-days: 14
 
-      - name: Instalar CLI Velopack (vpk) e gerar instalador Setup.exe
+      - name: Instalar CLI Velopack (vpk) e gerar instalador + assistente nativo
         shell: pwsh
         run: |
           dotnet tool install -g vpk --version 1.2.161
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          $v = "${{ steps.ver.outputs.version }}"
+
           vpk pack `
             --packId Simnac `
             --packTitle "Simnac" `
             --packAuthors "Felipe S" `
-            --packVersion 1.0.11 `
+            --packVersion $v `
             --packDir publish/Simnac-win-x64 `
             --mainExe Simnac.App.exe `
             --icon src/Simnac.App/Assets/simnac.ico `
             --outputDir publish/releases `
             --runtime win-x64
 
-      - name: Anexar instalador Velopack (Simnac-win-Setup.exe + feed auto-update)
+          $payloadDir = "src/Simnac.Instalador/Payload"
+          New-Item -ItemType Directory -Force -Path $payloadDir | Out-Null
+          Copy-Item -Force "publish/releases/Simnac-win-Setup.exe" "$payloadDir/Simnac-win-Setup.exe"
+
+          dotnet publish src/Simnac.Instalador/Simnac.Instalador.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$v `
+            -o publish/releases/assistente
+
+          Copy-Item -Force "publish/releases/assistente/Instalar-Simnac.exe" "publish/releases/Instalar-Simnac.exe"
+
+      - name: Anexar instalador Velopack e Assistente (Instalar-Simnac.exe)
         uses: actions/upload-artifact@v4
         with:
           name: Simnac-win-x64-installer
-          path: publish/releases
+          path: |
+            publish/releases/releases.win.json
+            publish/releases/*.nupkg
+            publish/releases/Simnac-win-Setup.exe
+            publish/releases/Instalar-Simnac.exe
           retention-days: 14
+
+  publish-release:
+    name: Publicar GitHub Release (Auto-Update Velopack)
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Baixar artefatos do instalador
+        uses: actions/download-artifact@v4
+        with:
+          name: Simnac-win-x64-installer
+          path: release-assets
+
+      - name: Publicar Release no GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/releases.win.json
+            release-assets/*.nupkg
+            release-assets/Simnac-win-Setup.exe
+            release-assets/Instalar-Simnac.exe
