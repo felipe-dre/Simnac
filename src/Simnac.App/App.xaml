@@ -82,6 +82,17 @@
 
             <!-- Banner Hero Dow Blue sólido (#135193, sem gradiente) -->
             <SolidColorBrush x:Key="DowHeroGradientBrush" Color="#135193" />
+
+            <!-- Estilo explícito de botão primário Dow Red (#E80033) independente da cor de destaque do Windows -->
+            <Style x:Key="AccentButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="#E80033" />
+                <Setter Property="Foreground" Value="#FFFFFF" />
+                <Setter Property="BorderBrush" Value="#E80033" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="14,6,14,6" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

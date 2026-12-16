@@ -7,7 +7,7 @@
 
 ## Fase Atual
 
-**Fase 9 (`v1.0.9` — Identidade Visual Dow Completa + Transparência Windows 11 + Assistente de Instalação Refinado + Consolidação da v1.0.6) concluída** → `Instalar-Simnac.exe` (`v1.0.9`) publicado e sincronizado com o GitHub.
+**Fase 9 (`v1.0.11` — Identidade Visual Dow + Seletores Win32 COM + Auto-Ajuste Silencioso de Campos do Portal) concluída** → `Instalar-Simnac.exe` (`v1.0.11`) publicado e sincronizado com o GitHub.
 
 ---
 
@@ -19,6 +19,11 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-16) — Fase 9.1 (`v1.0.10` → `v1.0.11` — Seletores Win32 COM, Exportação Excel na Consulta e Auto-Calibrador Silencioso do Portal):**
+  - **Seletores nativos Win32 COM (`FilePickerService.cs`):** substituídos `FolderPicker`, `FileOpenPicker` e `FileSavePicker` WinRT por `IFileOpenDialog` e `IFileSaveDialog` nativos (com fallback seguro), corrigindo **Selecionar Pasta**, **Escolher Planilha**, **Procurar Base** e **Exportar Excel** no WinUI 3 Unpackaged.
+  - **Tela de Consulta na Receita (`MotorWebViewPage.xaml`):** removida a opção **Exportar CSV**, mantendo apenas **Exportar Excel (.xlsx)**.
+  - **Auto-ajuste silencioso dos campos do portal (`PortalSelectorCalibratorService.cs`, `WebViewScriptLoader.cs`, `ConfiguracoesPage.xaml` → Avançado):** adicionado calibrador em `WebView2` invisível que acessa `consopt.www8.receita.fazenda.gov.br/consultaoptantes`, inspeciona o DOM real e salva os seletores atualizados em `%LOCALAPPDATA%\Simnac\scripts\selectors.json` (com opção **Restaurar Padrão**).
+  - **Botões primários Dow Red (`App.xaml`):** estilo explícito `AccentButtonStyle` em `#E80033` independente da cor de destaque do Windows.
 - [x] **[Felipe S] (2026-12-16) — Fase 9 (`v1.0.7` → `v1.0.9` — Identidade Visual Dow, Transparência Windows 11, Refinamento do Instalador e Consolidação da v1.0.6):**
   - **Identidade Visual Dow + Transparência (`App.xaml`, `MainWindow.xaml`, `DashboardPage.xaml`, `TriagemPage.xaml`, `AjudaPage.xaml`):** aplicada paleta oficial *Dow Visual Identity Basics* (**Dow Red `#E80033`**, **Dow Blue `#135193`**, **Dow Teal `#008F8C`**, **Dow Gold `#C88200`**, **Dow Slate `#5B6770`**), banner superior sólido em **Dow Blue `#135193`**, transparência acrílica Windows 11 (`DesktopAcrylicBackdrop`) com menu lateral mais translúcido, cabeçalho lateral limpo (`Simnac / Simples Nacional`) e barra fixa de rodapé (`Desenvolvido por DM&T` à esquerda e `Simnac v1.0.9` à direita).
   - **Assistente de Instalação (`AssistenteInstalacao.cs`):** removidas bordas pretas, textos cortados, setas dos botões e frase de percentual; conteúdo centralizado vertical e horizontalmente com espaçamentos padronizados; assinatura corrigida para `Desenvolvido por DM&T` (`UseMnemonic = false`); detecção automática ampliada (profundidade 4) para os 3 caminhos corporativos `OneDrive - The Dow Chemical Company`.

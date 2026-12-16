@@ -138,6 +138,17 @@ public partial class ConfiguracoesViewModel : ObservableObject
     [ObservableProperty] private bool? _colObservacao;
     [ObservableProperty] private bool? _colDataAtualizacao;
 
+    [ObservableProperty]
+    private bool _emCalibracaoPortal;
+
+    [ObservableProperty]
+    private string _statusCalibracaoPortal = "Usando mapeamento padrão de campos do portal da Receita Federal.";
+
+    [ObservableProperty]
+    private string _detalhesSeletoresPortal = string.Empty;
+
+    public bool PodeCalibrarPortal => !EmCalibracaoPortal;
+
     public bool PodeIniciarDownload => !EmDownloadBase;
 
     public string CaminhoBancoLocal => SimnacStoragePaths.ObterCaminhoBancoCache();
@@ -464,22 +475,77 @@ public partial class ConfiguracoesViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task SelecionarPastaEquipeAsync()
+    partial void OnEmCalibracaoPortalChanged(bool value)
     {
-        string? pasta = await AppServices.FilePicker.SelecionarPastaAsync();
-        if (string.IsNullOrWhiteSpace(pasta))
+        OnPropertyChanged(nameof(PodeCalibrarPortal));
+    }
+
+    public async Task AtualizarCamposPortalAsync(Microsoft.UI.Xaml.Controls.WebView2 hiddenWebView)
+    {
+        if (EmCalibracaoPortal)
         {
             return;
         }
 
-        PastaCompartilhadaEquipe = pasta;
-        AppServices.AssociarPastaEquipe(pasta);
-        AppUserSettings atual = AppServices.Settings.Atual;
-        atual.ConfiguracaoInicialConcluida = true;
-        AppServices.Settings.Salvar(atual);
+        EmCalibracaoPortal = true;
+        StatusCalibracaoPortal = "Acessando o portal da Receita Federal em segundo plano para mapear os campos...";
+        DetalhesSeletoresPortal = string.Empty;
 
-        await SincronizarEquipeAgoraAsync();
+        try
+        {
+            var calibrador = new PortalSelectorCalibratorService(AppServices.ScriptLoader);
+            ResultadoCalibracaoPortal res = await calibrador.CalibrarSilenciosamenteAsync(hiddenWebView);
+            StatusCalibracaoPortal = res.Mensagem;
+
+            if (res.Sucesso)
+            {
+                DetalhesSeletoresPortal = $"Campo CNPJ: {res.SeletorCnpj}  |  Botão Consultar: {res.SeletorBotaoConsultar}  |  Painel: {res.SeletorPainelResultado}  |  Captcha: {res.TotalSeletoresCaptcha} seletores";
+                AppServices.Logger.Info($"Calibração silenciosa do portal concluída: {DetalhesSeletoresPortal}");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro na calibração silenciosa dos campos do portal.", ex);
+            StatusCalibracaoPortal = $"Não foi possível recalibrar agora: {ex.Message}";
+        }
+        finally
+        {
+            EmCalibracaoPortal = false;
+        }
+    }
+
+    [RelayCommand]
+    private void RestaurarCamposPortalPadrao()
+    {
+        AppServices.ScriptLoader.RestaurarSeletoresPadrao();
+        StatusCalibracaoPortal = "Mapeamento restaurado para o padrão original do Simnac.";
+        DetalhesSeletoresPortal = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task SelecionarPastaEquipeAsync()
+    {
+        try
+        {
+            string? pasta = await AppServices.FilePicker.SelecionarPastaAsync();
+            if (string.IsNullOrWhiteSpace(pasta))
+            {
+                return;
+            }
+
+            PastaCompartilhadaEquipe = pasta;
+            AppServices.AssociarPastaEquipe(pasta);
+            AppUserSettings atual = AppServices.Settings.Atual;
+            atual.ConfiguracaoInicialConcluida = true;
+            AppServices.Settings.Salvar(atual);
+
+            await SincronizarEquipeAgoraAsync();
+        }
+        catch (Exception ex)
+        {
+            AppServices.Logger.Erro("Erro ao selecionar pasta compartilhada da equipe.", ex);
+            StatusSincronizacaoEquipe = $"Não foi possível abrir o seletor de pastas: {ex.Message}";
+        }
     }
 
     [RelayCommand]

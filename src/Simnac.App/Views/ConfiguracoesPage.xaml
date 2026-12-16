@@ -289,6 +289,46 @@
                         VerticalScrollBarVisibility="Auto"
                         Margin="0,12,0,0">
                         <StackPanel Spacing="12" Padding="0,0,12,12">
+                            <!-- Card de Auto-Ajuste / Calibração Silenciosa dos Campos do Portal -->
+                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Atualizar campos do portal da Receita (auto-ajuste)" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="Se a Receita Federal alterar a tela de consulta de CNPJ, clique abaixo para o Simnac acessar o portal em segundo plano (sem abrir janelas), identificar automaticamente os campos e atualizar o motor."
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.StatusCalibracaoPortal, Mode=OneWay}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource AccentTextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.DetalhesSeletoresPortal, Mode=OneWay}"
+                                        FontFamily="Consolas"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button
+                                            Content="Atualizar Campos do Portal"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            IsEnabled="{x:Bind ViewModel.PodeCalibrarPortal, Mode=OneWay}"
+                                            Click="AtualizarCamposPortal_Click" />
+                                        <Button
+                                            Content="Restaurar Padrão"
+                                            IsEnabled="{x:Bind ViewModel.PodeCalibrarPortal, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.RestaurarCamposPortalPadraoCommand}" />
+                                        <ProgressRing IsActive="{x:Bind ViewModel.EmCalibracaoPortal, Mode=OneWay}" Width="20" Height="20" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <TextBox
@@ -389,6 +429,16 @@
                         Command="{x:Bind ViewModel.SalvarCommand}" />
                 </Grid>
             </Border>
+
+            <!-- WebView2 invisível usado apenas na calibração silenciosa dos campos do portal -->
+            <WebView2
+                x:Name="CalibradorWebView"
+                Width="1"
+                Height="1"
+                Opacity="0"
+                IsHitTestVisible="False"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom" />
         </Grid>
     </Grid>
 </Page>

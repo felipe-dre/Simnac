@@ -17,4 +17,9 @@ public sealed partial class ConfiguracoesPage : Page
     {
         await ViewModel.CarregarStatusBaseLocalAsync();
     }
+
+    private async void AtualizarCamposPortal_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.AtualizarCamposPortalAsync(CalibradorWebView);
+    }
 }

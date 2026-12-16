@@ -40,6 +40,8 @@ Simples.zip
 dados_rfb/
 lotes_locais/
 exports/
+outputs/
+node_modules/
 
 # Protótipo de interface (Node / Vite / Bun)
 design/interface/node_modules/
