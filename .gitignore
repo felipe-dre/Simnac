@@ -42,6 +42,7 @@ lotes_locais/
 exports/
 outputs/
 node_modules/
+docs/GuideLine/
 
 # Protótipo de interface (Node / Vite / Bun)
 design/interface/node_modules/

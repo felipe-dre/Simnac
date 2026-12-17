@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Suíte multiplataforma (executa 100% no macOS e no Windows) -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>

@@ -1,13 +1,13 @@
 # Status Atual — Simnac
 
-**Última atualização:** 2026-12-16 — [Felipe S]  
+**Última atualização:** 2026-12-17 — [Felipe S]  
 **Regra:** Manter este arquivo abaixo de 200 linhas. Ao concluir cada fase ou atingir o limite, mover registros antigos para `docs/historico/CHANGELOG_ARQUIVO.md`.
 
 ---
 
 ## Fase Atual
 
-**Fase 9 (`v1.0.12` — Consultas em Segundo Plano sem Throttling, Simetria Full-Width, Colunas Redimensionáveis e Auto-Release GitHub) concluída** → `Instalar-Simnac.exe` (`v1.0.12`) publicado e tag `v1.0.12` disparada no GitHub Releases.
+**Fase 10 (`v1.1.0` — Migração para .NET 10 + Adequação ao Dow DevSecOps C# Coding Guidelines) concluída** → `Instalar-Simnac.exe` (`v1.1.0`) compilado em `.NET 10` e validado com testes unitários.
 
 ---
 
@@ -19,6 +19,9 @@
 
 ## Concluído (Recente)
 
+- [x] **[Felipe S] (2026-12-17) — Fase 10 (`v1.1.0` — Migração .NET 8 → .NET 10 + Dow DevSecOps C# Coding Guidelines):**
+  - **Migração completa para `.NET 10`:** atualizados `Simnac.Core` (`net10.0`), `Simnac.App` (`net10.0-windows10.0.19041.0`), `Simnac.Instalador` (`net10.0-windows`), `Simnac.Tests` (`net10.0`), `.github/workflows/build-windows.yml` (`dotnet-version: 10.0.x`), `Microsoft.Data.Sqlite 10.0.0` e `Microsoft.Extensions.Http 10.0.0`.
+  - **Dow DevSecOps C# Coding Guidelines (`docs/GuideLine/`, regras `[01]`–`[37]`):** criado `.editorconfig` na raiz com todas as regras de formatação, chaves Allman, `usings`, modificadores e nomenclatura; implementado **`IHttpClientFactory`** (`[30]`) em `BaseReceitaUpdaterService.cs` e `AppServices.cs`; extraídas constantes nomeadas (`[22]`) em `ReceitaWebViewService.cs`; padronizada 1 instrução por linha (`[01]`) em `CacheViewModel.cs` e alinhado rodapé do instalador (`Simnac 1.1.0 · Desenvolvido por DM&T`).
 - [x] **[Felipe S] (2026-12-16) — Fase 9.2 (`v1.0.12` — Consultas Minimizadas sem Throttling, Padronização Full-Width, Colunas Redimensionáveis e Exportação `Simnac_Dataehora`):**
   - **Consultas com janela minimizada (`ReceitaWebViewService.cs`):** inicializado `CoreWebView2Environment` com flags `--disable-background-timer-throttling`, `--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding` e `--disable-features=CalculateNativeWinOcclusion`, somado a retentativa automática (até 3x) e inclusão de itens `Erro`/`EmConsulta` ao retomar a fila.
   - **Padronização visual full-width (`DashboardPage`, `TriagemPage`, `CachePage`, `AjudaPage`, `ConfiguracoesPage`, `MotorWebViewPage`):** removidos limites `MaxWidth`, unificado `Padding` e padronizado o banner sólido Dow Blue `#135193` em todas as telas com cabeçalho.

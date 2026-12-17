@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Simnac.Core.Data;
 using Simnac.Core.Interfaces;
@@ -24,7 +25,28 @@ public static class AppServices
     public static ILoteImporter LoteImporter { get; } = new LoteImporterService();
     public static ITriagemOfflineService TriagemOffline { get; } = new DuckDbTriagemOfflineService();
     public static ICacheRepository CacheRepository { get; } = new SqliteCacheRepository();
-    public static IBaseReceitaUpdaterService BaseReceitaUpdater { get; } = new BaseReceitaUpdaterService(CacheRepository);
+    // Container DI para IHttpClientFactory (Diretriz [30] Dow DevSecOps).
+    private static readonly IServiceProvider ServiceProvider = CriarServiceProvider();
+
+    private static IServiceProvider CriarServiceProvider()
+    {
+        var services = new ServiceCollection();
+        services.AddHttpClient(BaseReceitaUpdaterService.NomeHttpClient, client =>
+        {
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", BaseReceitaUpdaterService.UserAgentPadrao);
+        })
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate
+        });
+
+        return services.BuildServiceProvider();
+    }
+
+    public static IHttpClientFactory HttpClientFactory { get; } = ServiceProvider.GetRequiredService<IHttpClientFactory>();
+    public static IBaseReceitaUpdaterService BaseReceitaUpdater { get; } = new BaseReceitaUpdaterService(CacheRepository, HttpClientFactory);
     public static ITeamSyncService TeamSync { get; } = new TeamSyncService(CacheRepository);
     public static IResultadoReceitaParser ResultadoParser { get; } = new ResultadoReceitaParser();
     public static IExportadorResultadosService Exportador { get; } = new ExportadorResultadosService();

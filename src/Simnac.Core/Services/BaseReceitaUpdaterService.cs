@@ -12,23 +12,57 @@ namespace Simnac.Core.Services;
 /// Serviço responsável pela descoberta dinâmica da competência mais recente da base pública Simples.zip,
 /// download resiliente via streaming com fallback automático (Receita Federal → Mirror Casa dos Dados)
 /// e controle de versão persistido no SQLite local.
+/// Thread-safety: instâncias podem ser reutilizadas entre chamadas assíncronas desde que operações
+/// concorrentes de download para o mesmo destino sejam serializadas pelo chamador.
 ///
-/// Autor: Felipe S — 2026-12-13
+/// Autor: Felipe S — 2026-12-17
 /// </summary>
 public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterService
 {
+    public const string NomeHttpClient = "SimnacBaseReceita";
     public const string UrlIndiceReceitaFederal = "https://arquivos.receitafederal.gov.br/dados/cnpj/dados_abertos_cnpj/";
     public const string UrlIndiceCasaDosDados = "https://dados-abertos-rf-cnpj.casadosdados.com.br/arquivos/";
-    private const string UserAgentPadrao = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Simnac/1.0";
-    private const int TamanhoBufferStreamingBytes = 81_920; // 80 KB para evitar pressão na RAM durante ~310 MB
+    public const string UserAgentPadrao = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Simnac/1.1";
+
+    // Buffer de 80 KB para evitar pressão na RAM durante streaming de ~310 MB.
+    private const int TamanhoBufferStreamingBytes = 81_920;
 
     private readonly ICacheRepository _cacheRepository;
-    private readonly HttpClient _httpClient;
+    private readonly IHttpClientFactory? _httpClientFactory;
+    private readonly HttpClient? _httpClientDireto;
     private readonly string _caminhoDestinoZip;
     private readonly int _maxTentativasPorFonte;
     private readonly TimeSpan _timeoutDescoberta;
     private readonly TimeSpan _intervaloRetentativa;
 
+    /// <summary>
+    /// Construtor recomendado (Diretriz [30] Dow DevSecOps): recebe IHttpClientFactory para
+    /// gerenciamento resiliente de conexões, rotação de DNS e prevenção de exaustão de sockets.
+    /// </summary>
+    public BaseReceitaUpdaterService(
+        ICacheRepository cacheRepository,
+        IHttpClientFactory httpClientFactory,
+        string? caminhoDestinoZip = null,
+        int maxTentativasPorFonte = 2,
+        TimeSpan? timeoutDescoberta = null,
+        TimeSpan? intervaloRetentativa = null)
+    {
+        ArgumentNullException.ThrowIfNull(cacheRepository);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+
+        _cacheRepository = cacheRepository;
+        _httpClientFactory = httpClientFactory;
+        _caminhoDestinoZip = string.IsNullOrWhiteSpace(caminhoDestinoZip)
+            ? SimnacStoragePaths.ObterCaminhoSimplesZipPadrao()
+            : caminhoDestinoZip;
+        _maxTentativasPorFonte = Math.Max(1, maxTentativasPorFonte);
+        _timeoutDescoberta = timeoutDescoberta ?? TimeSpan.FromSeconds(20);
+        _intervaloRetentativa = intervaloRetentativa ?? TimeSpan.FromMilliseconds(800);
+    }
+
+    /// <summary>
+    /// Construtor auxiliar para testes unitários com HttpMessageHandler mockado.
+    /// </summary>
     public BaseReceitaUpdaterService(
         ICacheRepository cacheRepository,
         HttpClient? httpClient = null,
@@ -37,14 +71,26 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
         TimeSpan? timeoutDescoberta = null,
         TimeSpan? intervaloRetentativa = null)
     {
+        ArgumentNullException.ThrowIfNull(cacheRepository);
+
         _cacheRepository = cacheRepository;
-        _httpClient = httpClient ?? CriarHttpClientPadrao();
+        _httpClientDireto = httpClient ?? CriarHttpClientPadrao();
         _caminhoDestinoZip = string.IsNullOrWhiteSpace(caminhoDestinoZip)
             ? SimnacStoragePaths.ObterCaminhoSimplesZipPadrao()
             : caminhoDestinoZip;
         _maxTentativasPorFonte = Math.Max(1, maxTentativasPorFonte);
         _timeoutDescoberta = timeoutDescoberta ?? TimeSpan.FromSeconds(20);
         _intervaloRetentativa = intervaloRetentativa ?? TimeSpan.FromMilliseconds(800);
+    }
+
+    private HttpClient ObterHttpClient()
+    {
+        if (_httpClientFactory is not null)
+        {
+            return _httpClientFactory.CreateClient(NomeHttpClient);
+        }
+
+        return _httpClientDireto ?? CriarHttpClientPadrao();
     }
 
     public async Task<RegistroBaseReceitaLocal?> ObterBaseLocalAsync(CancellationToken cancellationToken = default)
@@ -341,7 +387,7 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
                 timeoutCts.CancelAfter(_timeoutDescoberta);
 
                 using var request = CriarRequisicaoGet(urlIndice);
-                using HttpResponseMessage response = await _httpClient.SendAsync(
+                using HttpResponseMessage response = await ObterHttpClient().SendAsync(
                     request,
                     HttpCompletionOption.ResponseContentRead,
                     timeoutCts.Token);
@@ -434,7 +480,7 @@ public sealed partial class BaseReceitaUpdaterService : IBaseReceitaUpdaterServi
         try
         {
             using var request = CriarRequisicaoGet(destinoRemoto.UrlDownload);
-            using HttpResponseMessage response = await _httpClient.SendAsync(
+            using HttpResponseMessage response = await ObterHttpClient().SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);

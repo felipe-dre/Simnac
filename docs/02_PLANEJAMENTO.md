@@ -1,52 +1,40 @@
 # Planejamento — Simnac
 
 **Autor:** [Felipe S]  
-**Data:** 2026-12-13  
+**Data:** 2026-12-17  
 **Regra:** Manter este arquivo abaixo de 200 linhas. Ao concluir uma fase, mover o plano detalhado para `docs/historico/PLANOS_CONCLUIDOS.md`.
 
 ---
 
 ## Roadmap Macro
 
-- **Fases 1 a 5.1:** Concluídas no escopo macOS em 2026-12-13 — `[Felipe S]`.
-- **Fase 5.2 — Renomeação Global para Simnac:** Concluída em 2026-12-13 — `[Felipe S]`. *(Todos os planos concluídos foram arquivados em `docs/historico/PLANOS_CONCLUIDOS.md`).*
+- **Fases 1 a 9.2 (`v1.0.0` → `v1.0.12`):** Concluídas em 2026-12-13 a 2026-12-16 — `[Felipe S]`. *(Histórico arquivado em `docs/historico/PLANOS_CONCLUIDOS.md`).*
 
 ---
 
-## Plano Ativo — Fase 9: Identidade Visual Dow + Transparência Windows 11 e Consolidação Completa da v1.0.7
+## Plano Ativo — Fase 10 (`v1.1.0`): Migração para .NET 10 + Adequação ao Dow DevSecOps C# Coding Guidelines
 
-**Autor:** [Felipe S] — 2026-12-16
+**Autor:** [Felipe S] — 2026-12-17
 
-### Escopo
-1. **Identidade Visual Dow + Transparência Nativa Windows 11 (`Simnac.App` e `Simnac.Instalador`):**
-   - Aplicar paleta oficial *Dow Visual Identity Basics* em `src/Simnac.App/App.xaml` (`ThemeDictionaries` Claro e Escuro):
-     - **Dow Red** (`#E80033` / hover `#C9002C` / pressed `#A80025`) como cor de destaque primária nos botões de ação, indicadores ativos e barras de progresso.
-     - **Dow Slate Gray** (`#5B6770` claro / `#A3B0BA` escuro) e **Dow Blue** (`#135193` claro / `#4A90D9` escuro) como neutros/secundários.
-   - Ativar transparência translúcida estilo apps modernos do Windows 11 usando **`DesktopAcrylicBackdrop`** em `MainWindow.xaml` com cartões translúcidos (`CardBackgroundFillColorDefaultBrush` / `LayerFillColorAltBrush` com alfa suave) preservando contraste total nos temas Claro e Escuro.
-   - Aplicar a mesma paleta Dow (Dow Red `#E80033`, Dow Slate `#5B6770`, Dow Blue `#135193`, superfícies limpas e faixa de acento) + suporte a transparência DWM Windows 11 no assistente nativo `src/Simnac.Instalador/AssistenteInstalacao.cs`.
-2. **Consolidação dos itens pendentes da v1.0.6 (`Simnac.Core` + `Simnac.App`):**
-   - Fila local resiliente de publicação pendente por equipe (`sync_publicacao_pendente` em `SqliteCacheRepository.cs` + retry automático em `AppServices.SincronizarEquipeSeConfiguradoAsync` e `ReceitaWebViewService.cs`) para não perder publicações quando o OneDrive/rede estiver temporariamente indisponível.
-   - Integrar `EstadoBaseSelecionada.Avaliar(...)` em `DashboardViewModel.cs` e `TriagemViewModel.cs` para exibir corretamente a competência `Simples_MM_AAAA.zip`, origem compartilhada e contagem de registros.
-   - Adicionar atalho de validade de **180 dias** (`180d`) em `ConfiguracoesPage.xaml` / `ConfiguracoesViewModel.cs` e exibir versão dinâmica no rodapé de `MainWindow.xaml`.
-3. **Empacotamento Final (`v1.0.7`):**
-   - Atualizar versão para `1.0.7` em `Simnac.App.csproj`, `Simnac.Instalador.csproj` e `scripts/build-installer-velopack.ps1`, rodar todos os testes e gerar `publish\releases\Instalar-Simnac.exe`.
+### Análise das Diretrizes (`docs/GuideLine/`)
+A pasta `docs/GuideLine/` contém as 37 regras oficiais do **Dow DevSecOps — C# Coding Guidelines** (`[01]`–`[37]`) e referência visual do instalador DM&T (`IMG_9905.JPG`). Principais pontos aplicáveis ao Simnac:
+1. **Formatação e Organização (`[01]`–`[04]`):** 4 espaços sem tabs, chaves Allman obrigatórias mesmo em blocos de 1 linha, máximo 1 instrução/atribuição por linha, `using System.*` primeiro e em ordem alfabética, ordem padrão de modificadores e membros.
+2. **Nomenclatura e Documentação (`[05]`–`[17]`):** `PascalCase` para tipos/membros públicos, `_camelCase` para campos privados/internos, `camelCase` para parâmetros/locais, XML docs (`/// <summary>`) em tipos/métodos públicos, documentação de *thread-safety* (`[15]`) e comentários de linha única sempre na linha acima (`[17]`).
+3. **Design e Programação (`[18]`–`[37]`):** aliases nativos do C# (`int`, `string`), constantes nomeadas no lugar de números mágicos (`[22]`), validação de parâmetros (`[25]`), `using` para `IDisposable` (`[26]`), preservação de `InnerException` (`[27]`), **`IHttpClientFactory` para requisições HTTP resilientes (`[30]`)**, coleções restritivas (`IReadOnlyList`/`IEnumerable`) (`[31]`), sufixo `Async` em métodos assíncronos (`[35]`) e 1 classe principal por arquivo em `PascalCase` (`[37]`).
+
+### Escopo da Execução
+1. **Migração completa de `.NET 8` → `.NET 10`:**
+   - Atualizar `Simnac.Core`, `Simnac.App` (`net10.0-windows10.0.19041.0`), `Simnac.Instalador` (`net10.0-windows`) e `Simnac.Tests` para `.NET 10` (`net10.0`).
+   - Atualizar `.github/workflows/build-windows.yml` (`dotnet-version: '10.0.x'`), `scripts/build-installer-velopack.ps1`, `scripts/publish-windows-x64.ps1` e `docs/05_STACK_TECNOLOGICA.md`.
+2. **Adequação ao Dow DevSecOps C# Coding Guidelines (`[01]`–`[37]`):**
+   - Criar `.editorconfig` na raiz do repositório codificando as regras de formatação, chaves, `usings`, modificadores e nomenclatura.
+   - Implementar **`IHttpClientFactory`** (`Microsoft.Extensions.Http`) em `BaseReceitaUpdaterService.cs` e `AppServices.cs` (Regra `[30]`), mantendo compatibilidade total com os testes unitários.
+   - Eliminar instruções múltiplas na mesma linha (`CacheViewModel.cs`), comentários ao final da linha (`[17]`) e números mágicos (`[22]`) em `ReceitaWebViewService.cs`, além de adicionar documentação de *thread-safety* (`[15]`) nos serviços críticos.
+   - Alinhar rodapé do instalador (`AssistenteInstalacao.cs`) para exibir `Simnac 1.1.0 · Desenvolvido por DM&T`.
+3. **Empacotamento e Validação (`v1.1.0`):**
+   - Executar todos os testes unitários em `.NET 10`, compilar `Simnac.App` (`win-x64`) e gerar `publish\releases\Instalar-Simnac.exe` (`v1.1.0`).
 
 ### Critérios de Aceite
-- `dotnet test` passando 100% (incluindo teste de fila pendente de publicação).
-- `Simnac.App` (`x64`), `Simnac.Instalador` e `publish\releases\Instalar-Simnac.exe` (`v1.0.7`) compilados com 0 erros.
-
----
-
-## Próximo Ciclo — Validação Visual e Distribuição v1.0.7 para o Time Contábil
-
-**Responsável previsto:** [Felipe S] / [Felipe Santos]
-
-### Checklist de Validação no Windows Pessoal e Corporativo
-1. Fazer `push` do repositório para acionar `.github/workflows/build-windows.yml` em `windows-latest` e confirmar build verde + artefato `Simnac-win-x64-unpackaged`.
-2. No **Windows Pessoal**:
-   - Compilar e executar `Simnac.App` localmente e comparar as 5 telas WinUI 3 contra o protótipo interativo em `design/interface/`.
-   - Testar a triagem offline com `Temp/Simples.zip` real e validar o funil de redução de fila.
-   - Executar o Motor WebView2 ao vivo no portal da Receita Federal e calibrar eventuais seletores em `scripts/selectors.json` sem recompilar o executável.
-   - Verificar limpeza do cookie `.AspNetCore.Mvc.CookieTempDataProvider`, jitter e retomada automática do Modo Copiloto diante de hCaptcha.
-3. No **Windows Corporativo**:
-   - Baixar o artefato portátil `Simnac-win-x64-unpackaged` (ou executar `scripts/publish-windows-x64.ps1`) e validar abertura direta de `Simnac.App.exe` sem MSIX.
+- Todos os projetos compilando em `.NET 10` com 0 erros.
+- `dotnet test` passando 100% em `.NET 10` (incluindo cobertura para `IHttpClientFactory`).
+- `Instalar-Simnac.exe` (`v1.1.0`) gerado e pronto para validação.

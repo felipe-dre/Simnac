@@ -20,10 +20,10 @@ jobs:
       - name: Checkout do repositório
         uses: actions/checkout@v4
 
-      - name: Configurar .NET 8 SDK
+      - name: Configurar .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Resolver versão da build
         id: ver
@@ -53,9 +53,9 @@ jobs:
       - name: Verificar cópia de scripts externos na saída
         shell: pwsh
         run: |
-          $scriptDir = "src/Simnac.App/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64/scripts"
+          $scriptDir = "src/Simnac.App/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/scripts"
           if (-not (Test-Path "$scriptDir/receita_simples.js")) {
-            $scriptDir = "src/Simnac.App/bin/x64/Release/net8.0-windows10.0.19041.0/scripts"
+            $scriptDir = "src/Simnac.App/bin/x64/Release/net10.0-windows10.0.19041.0/scripts"
           }
           if (-not (Test-Path "$scriptDir/receita_simples.js") -or -not (Test-Path "$scriptDir/selectors.json")) {
             Write-Error "Scripts externos do WebView2 não foram copiados para o diretório de saída."

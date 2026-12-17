@@ -36,6 +36,11 @@ public sealed record ProgressoMotorWebView(
 public sealed class ReceitaWebViewService
 {
     private const uint MbIconAsterisk = 0x00000040;
+    private const int MaxTentativasConsulta = 3;
+    private const int AtrasoRetentativaMs = 2000;
+    private const int AtrasoPosSubmitMs = 1200;
+    private const int TimeoutRespostaPortalSegundos = 35;
+    private const int IntervaloPollingResultadoMs = 1000;
     private readonly WebViewScriptLoader _scriptLoader;
     private readonly ICacheRepository _cacheRepository;
     private readonly IResultadoReceitaParser _parser;
@@ -140,7 +145,7 @@ public sealed class ReceitaWebViewService
             bool consultadoComSucesso = false;
             Exception? ultimoErro = null;
 
-            for (int retry = 1; retry <= 3 && !consultadoComSucesso; retry++)
+            for (int retry = 1; retry <= MaxTentativasConsulta && !consultadoComSucesso; retry++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 try
@@ -149,10 +154,10 @@ public sealed class ReceitaWebViewService
                     {
                         progresso.Report(new ProgressoMotorWebView(
                             processados, total, item.CnpjCompleto,
-                            $"Tentando novamente CNPJ {item.CnpjCompleto} (tentativa {retry}/3)...", false,
-                            StatusItemAtual: $"Retentando ({retry}/3)...",
+                            $"Tentando novamente CNPJ {item.CnpjCompleto} (tentativa {retry}/{MaxTentativasConsulta})...", false,
+                            StatusItemAtual: $"Retentando ({retry}/{MaxTentativasConsulta})...",
                             TempoRestanteEstimado: CalcularEta(processados)));
-                        await Task.Delay(2000, cancellationToken);
+                        await Task.Delay(AtrasoRetentativaMs, cancellationToken);
                     }
 
                     // Limpeza obrigatória do cookie TempDataProvider para evitar erro HTTP 431 em lotes longos.
@@ -173,7 +178,7 @@ public sealed class ReceitaWebViewService
                     if (!captchaInicial)
                     {
                         await core.ExecuteScriptAsync($"window.SimnacReceita.submitConsulta({selectorsJson});");
-                        await Task.Delay(1200, cancellationToken);
+                        await Task.Delay(AtrasoPosSubmitMs, cancellationToken);
                     }
 
                     // Aguarda carregamento do resultado, pausando automaticamente no Modo Copiloto se houver hCaptcha.
@@ -217,13 +222,13 @@ public sealed class ReceitaWebViewService
                                 TempoRestanteEstimado: CalcularEta(processados)));
                         }
 
-                        // Se não há captcha e passou de 35s sem resposta do portal, força nova tentativa limpa.
-                        if (!alertaEmitido && inicioEspera.Elapsed.TotalSeconds > 35)
+                        // Se não há captcha e passou do limite sem resposta do portal, força nova tentativa limpa.
+                        if (!alertaEmitido && inicioEspera.Elapsed.TotalSeconds > TimeoutRespostaPortalSegundos)
                         {
                             throw new TimeoutException("Tempo limite aguardando resposta do portal da Receita Federal.");
                         }
 
-                        await Task.Delay(1000, cancellationToken);
+                        await Task.Delay(IntervaloPollingResultadoMs, cancellationToken);
                     }
 
                     // Expande automaticamente "+ Mais informações" para capturar Períodos Anteriores e Eventos Futuros.

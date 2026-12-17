@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Núcleo 100% multiplataforma para compilar e testar no macOS e no Windows -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Simnac.Core</RootNamespace>
@@ -15,7 +15,9 @@
     <!-- Camada 1: Triagem offline em massa do Simples.zip / Parquet -->
     <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <!-- Camada 2: Cache local e filas de consulta em SQLite (bundle atualizado corrige GHSA-2m69-gcr7-jv3q) -->
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <!-- Diretriz [30] Dow DevSecOps: IHttpClientFactory para requisições HTTP resilientes -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
   </ItemGroup>
 

@@ -300,7 +300,7 @@ public sealed class AssistenteInstalacao : Form
         };
         var lblRodape2 = new Label
         {
-            Text = "Desenvolvido por DM&T",
+            Text = "Simnac 1.1.0 · Desenvolvido por DM&T",
             UseMnemonic = false,
             Font = new Font("Segoe UI", 8f, FontStyle.Bold),
             ForeColor = CorDowSlate,

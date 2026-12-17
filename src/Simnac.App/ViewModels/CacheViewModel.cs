@@ -24,13 +24,33 @@ public partial class LargurasColunasCache : ObservableObject
     {
         switch (coluna)
         {
-            case "cnpj": Cnpj = Math.Clamp(Cnpj + delta, 90, 320); break;
-            case "razao": Razao = Math.Clamp(Razao + delta, 120, 680); break;
-            case "simples": Simples = Math.Clamp(Simples + delta, 110, 420); break;
-            case "ibscbs": IbsCbs = Math.Clamp(IbsCbs + delta, 110, 420); break;
-            case "origem": Origem = Math.Clamp(Origem + delta, 90, 280); break;
-            case "data": Data = Math.Clamp(Data + delta, 100, 260); break;
-            case "validade": Validade = Math.Clamp(Validade + delta, 80, 220); break;
+            case "cnpj":
+                Cnpj = Math.Clamp(Cnpj + delta, 90, 320);
+                break;
+
+            case "razao":
+                Razao = Math.Clamp(Razao + delta, 120, 680);
+                break;
+
+            case "simples":
+                Simples = Math.Clamp(Simples + delta, 110, 420);
+                break;
+
+            case "ibscbs":
+                IbsCbs = Math.Clamp(IbsCbs + delta, 110, 420);
+                break;
+
+            case "origem":
+                Origem = Math.Clamp(Origem + delta, 90, 280);
+                break;
+
+            case "data":
+                Data = Math.Clamp(Data + delta, 100, 260);
+                break;
+
+            case "validade":
+                Validade = Math.Clamp(Validade + delta, 80, 220);
+                break;
         }
     }
 }

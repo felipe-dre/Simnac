@@ -2,7 +2,7 @@
 
 **Autor:** [Felipe S]  
 **Data:** 2026-12-13  
-**Última atualização:** 2026-12-13 — [Felipe S]
+**Última atualização:** 2026-12-17 — [Felipe S]
 
 ---
 
@@ -25,11 +25,12 @@
 
 ---
 
-## 3. Padrões de Código (.NET 8, WinUI 3 e MVVM)
+## 3. Padrões de Código (.NET 10, WinUI 3 e MVVM)
 
 ### 3.1. Separação Multiplataforma
-- **`Simnac.Core`** (`net8.0`) e **`Simnac.Tests`** (`net8.0`) devem ser 100% independentes de APIs do Windows, compilando e executando testes tanto no macOS quanto no Windows.
-- **`Simnac.App`** (`net8.0-windows10.0.19041.0`) concentra exclusivamente a camada de interface WinUI 3 e integrações nativas do Windows (como `WebView2`).
+- **`Simnac.Core`** (`net10.0`) e **`Simnac.Tests`** (`net10.0`) devem ser 100% independentes de APIs do Windows, compilando e executando testes tanto no macOS quanto no Windows.
+- **`Simnac.App`** (`net10.0-windows10.0.19041.0`) concentra exclusivamente a camada de interface WinUI 3 e integrações nativas do Windows (como `WebView2`).
+- As convenções de estilo, formatação, `IHttpClientFactory` e nomenclatura seguem o `.editorconfig` na raiz do repositório.
 
 ### 3.2. WinUI 3 Estrito
 - Utilizar exclusivamente namespaces `Microsoft.UI.Xaml.*` e `Microsoft.UI.*`.
